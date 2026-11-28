@@ -1,15 +1,14 @@
-import { ComponentProps } from "react";
+import { ComponentPropsWithoutRef, forwardRef } from "react";
 import { cn } from "@lila-care/design-system";
 
 // Figma Admin v4 secondary button: brand-light fill, Inter label, optional icons.
-export function SoftButton({
-  className,
-  children,
-  type = "button",
-  ...props
-}: ComponentProps<"button">) {
+export const SoftButton = forwardRef<
+  HTMLButtonElement,
+  ComponentPropsWithoutRef<"button">
+>(function SoftButton({ className, children, type = "button", ...props }, ref) {
   return (
     <button
+      ref={ref}
       type={type}
       className={cn(
         "inline-flex shrink-0 items-center justify-center gap-2 rounded-lg bg-surface-brand-light px-3.5 py-2.25 disabled:opacity-50",
@@ -22,4 +21,4 @@ export function SoftButton({
       </span>
     </button>
   );
-}
+});

@@ -41,14 +41,14 @@ function UsersEmpty({
 }
 
 // The "Usuarias" tab: URL-driven filters + table in the 4 states (loading, error, empty /
-// no results, success). A row click opens the detail panel through `?user=`.
+// no results, success). A row click opens the user's detail through `?user=`.
 export function UsersListSection({
   users,
 }: {
   users: ReturnType<typeof useUsers>;
 }) {
   const { filters, setFilters, clearFilters } = useUsersFilters();
-  const { hrefFor, userId } = useSelectedUser();
+  const { hrefFor } = useSelectedUser();
   const { data, total, totalPages, loading, error, refetch } = users;
   const hasRows = !loading && !error && data.length > 0;
 
@@ -86,7 +86,6 @@ export function UsersListSection({
             filters={filters}
             onChange={setFilters}
             hrefFor={hrefFor}
-            selectedUserId={userId}
           />
         )}
       </AdminPanel>

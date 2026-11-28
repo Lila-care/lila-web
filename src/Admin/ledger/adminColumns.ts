@@ -20,6 +20,10 @@ export const PLANS_TABLE_COLUMNS =
 export const PAYMENTS_TABLE_COLUMNS =
   "grid-cols-[6.5rem_minmax(0,1fr)_7rem_6.5rem_9.5rem_7rem] min-[1440px]:grid-cols-[8.125rem_minmax(0,1fr)_8.125rem_7.5rem_10.625rem_8.75rem]";
 
+// Fecha 140 | Concepto (flex) | Monto 120 | Método 180 | Estado 140.
+export const USER_PAYMENTS_TABLE_COLUMNS =
+  "grid-cols-[6.5rem_minmax(0,1fr)_6.5rem_10rem_7rem] min-[1440px]:grid-cols-[8.75rem_minmax(0,1fr)_7.5rem_11.25rem_8.75rem]";
+
 // Grid cells of a row, from `xl`.
 export function rowCellsClass(columnsClass: string): string {
   return cn(

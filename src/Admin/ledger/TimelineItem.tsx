@@ -1,70 +1,46 @@
-import { cn } from "@lila-care/design-system";
-import { StageMarker, type StageMarkerVariant } from "@/Admin/ledger/StageMarker";
+import type { MilestoneTone } from "@/Admin/userDetailFormat";
+import successDot from "@/assets/backoffice/timeline-dot-success.svg";
+import primaryDot from "@/assets/backoffice/timeline-dot-primary.svg";
+import secondaryDot from "@/assets/backoffice/timeline-dot-secondary.svg";
 
-export type TimelineItemState = "done" | "stopped" | "pending";
+const DOT_SRC: Record<MilestoneTone, string> = {
+  success: successDot,
+  primary: primaryDot,
+  secondary: secondaryDot,
+};
 
 interface TimelineItemProps {
   title: string;
-  state: TimelineItemState;
-  // Formatted date of a reached milestone ("7 oct · 09:16").
-  date?: string;
+  date: string;
+  tone: MilestoneTone;
   isLast: boolean;
   testId: string;
 }
 
-const MARKERS: Record<TimelineItemState, StageMarkerVariant> = {
-  done: "filled",
-  stopped: "half",
-  pending: "ring",
-};
-
-// Figma TimelineItem (889:2374): left rail (8px marker + 1px line down to the next item, none
-// after the last one). `stopped` gets the brand-light fill + "Se detuvo acá"; `pending` is the
-// muted "Aún no". The state is always spelled out in text, not only by marker shape/color.
+// A reached milestone: 10px dot over a rail that runs down to the next one.
 export function TimelineItem({
   title,
-  state,
   date,
+  tone,
   isLast,
   testId,
 }: TimelineItemProps) {
-  const isPending = state === "pending";
   return (
-    <li
-      className={cn("flex gap-3 px-2 py-1.5", state === "stopped" && "bg-surface-brand-light")}
-      data-testid={testId}
-      data-state={state}
-    >
-      <div className="flex flex-col items-center pt-1.75">
-        <StageMarker variant={MARKERS[state]} />
+    <li className="flex gap-3" data-testid={testId} data-state="done">
+      <div className="flex w-3 shrink-0 flex-col items-center gap-1">
+        <img src={DOT_SRC[tone]} alt="" width={10} height={10} />
         {!isLast && (
           <span
-            className="mt-1 w-px flex-1 bg-border-default"
+            className="w-[1.5px] flex-1 bg-admin-border-subtle"
             aria-hidden="true"
           />
         )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col pb-1">
-        <span
-          className={cn(
-            "type-body-md break-words",
-            isPending ? "text-text-muted" : "text-text-primary",
-            state === "stopped" && "font-semibold",
-          )}
-        >
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 pb-4.5">
+        <span className="type-admin-label break-words text-text-primary">
           {title}
         </span>
-        {state === "done" && date && (
-          <span className="type-caption text-text-secondary">{date}</span>
-        )}
-        {isPending && (
-          <span className="type-caption text-text-muted">Aún no</span>
-        )}
-        {state === "stopped" && (
-          <span className="type-caption-medium text-brand-primary">
-            Se detuvo acá
-          </span>
-        )}
+        <span className="type-admin-caption text-text-muted">{date}</span>
       </div>
     </li>
   );

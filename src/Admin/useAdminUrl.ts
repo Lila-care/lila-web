@@ -7,11 +7,16 @@ import {
   type UsersFilters,
 } from "@/Admin/usersFilters";
 
-// Both the user detail panel (`?user=<userId>`) and the Usuarias filters live in the query
-// string of the CURRENT admin page, so the panel opens from the dashboard and from the list
-// without a dedicated route, and closing it never loses the list's filters.
+// Both the user detail screen (`?user=<userId>`) and the Usuarias filters live in the query
+// string of the CURRENT admin page, so the detail opens from the dashboard and from the list
+// without a dedicated route, and going back never loses the list's filters.
 
 export const USER_PARAM = "user";
+
+const OPENED_FROM_LIST = "openedFromList";
+
+// `state` for the row links that open a user.
+export const OPEN_USER_STATE = { [OPENED_FROM_LIST]: true };
 
 function toHref(path: string, params: URLSearchParams): string {
   const query = params.toString();
@@ -33,7 +38,13 @@ export function useSelectedUser() {
     [path, params],
   );
 
+  // A detail opened from a list goes back in history, so the browser's Back button never
+  // finds a duplicate entry; a deep link has no list behind it and just drops `?user`.
   const close = useCallback(() => {
+    if (window.history.state?.[OPENED_FROM_LIST]) {
+      window.history.back();
+      return;
+    }
     const next = new URLSearchParams(params);
     next.delete(USER_PARAM);
     navigate(toHref(path, next), { replace: true });

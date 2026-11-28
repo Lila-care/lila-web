@@ -8,7 +8,7 @@ import {
 } from "./support/learnMocks";
 import type { BroadcastResult } from "../src/api/notifications";
 
-// Single-user sender in the Usuarias detail panel. Everything is mocked with page.route —
+// Single-user sender opened from a user's detail. Everything is mocked with page.route —
 // nothing here sends a real notification.
 const BROADCAST_URL = `${API_URL}/admin/notifications/broadcast`;
 const isUsersList = (url: URL) => url.pathname === "/admin/dashboard/users";
@@ -104,6 +104,7 @@ async function mockApi(
 async function openUser(page: Page, userId = "sub-ana") {
   await seedSession(page, ADMIN_ROLES);
   await page.goto(`${BASE_URL}/admin/users?user=${userId}`);
+  await page.getByTestId("user-detail-notify").click();
   await expect(page.getByTestId("user-notify")).toBeVisible();
 }
 
@@ -158,8 +159,8 @@ test.describe("Admin user detail — send notification", () => {
       dryRun: false,
       allowlistUserIds: ["sub-ana"],
     });
-    // The user panel survives the nested dialog, and one simulation unlocks one send.
-    await expect(page.getByTestId("user-panel")).toBeVisible();
+    // The side panel survives the nested dialog, and one simulation unlocks one send.
+    await expect(page.getByTestId("user-notify-panel")).toBeVisible();
     await expect(page.getByTestId("user-notify-send")).toBeDisabled();
   });
 
@@ -176,7 +177,10 @@ test.describe("Admin user detail — send notification", () => {
     ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("notifications-confirm-dialog")).toBeHidden();
-    await expect(page.getByTestId("user-panel")).toBeVisible();
+    await expect(page.getByTestId("user-notify-panel")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("user-notify-panel")).toBeHidden();
+    await expect(page.getByTestId("user-detail-notify")).toBeFocused();
   });
 
   test("0 devices says there is no registered device and blocks the real send", async ({
@@ -246,8 +250,11 @@ test.describe("Admin user detail — send notification", () => {
     await page.getByTestId("user-notify-simulate").click();
     await expect(page.getByTestId("user-notify-send")).toBeEnabled();
 
+    await page.getByTestId("user-notify-panel-close").click();
+    await page.getByTestId("user-detail-back").click();
     await page.getByTestId("user-row").nth(1).click();
     await expect(page).toHaveURL(/user=sub-bea/);
+    await page.getByTestId("user-detail-notify").click();
     await expect(page.getByTestId("user-notify")).toBeVisible();
     await expect(page.getByTestId("user-notify-body")).toHaveValue("");
     await expect(page.getByTestId("user-notify-reach")).toBeHidden();

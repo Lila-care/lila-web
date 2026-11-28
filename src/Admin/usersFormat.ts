@@ -6,7 +6,6 @@ import type {
   TimelineMilestoneKey,
   UserStage,
 } from "@/api/users";
-import type { StageMarkerVariant } from "@/Admin/ledger/StageMarker";
 import type { DotTone } from "@/Admin/ledger/dotTone";
 
 // All BE enums are shown as Spanish copy — a raw enum value never reaches the UI.
@@ -26,15 +25,6 @@ export const STAGE_FILTER_LABELS: Record<UserStage, string> = {
   onboarding_in_progress: "Onboarding en curso",
   onboarding_completed: "Onboarding completo",
   subscribed: "Con plan",
-};
-
-// Figma StageMarker: ring for the two "nothing yet" stages (the label tells them apart).
-export const STAGE_MARKERS: Record<UserStage, StageMarkerVariant> = {
-  unconfirmed: "ring",
-  no_onboarding: "ring",
-  onboarding_in_progress: "half",
-  onboarding_completed: "filled",
-  subscribed: "teal",
 };
 
 // What the admin reads as the user's stage: the BE stage refined by the subscription state
@@ -85,7 +75,7 @@ export const ACCOUNT_STATUS_LABELS: Record<AccountStatus, string> = {
 
 export const PROVIDER_LABELS: Record<AuthProvider, string> = {
   google: "Google",
-  password: "contraseña",
+  password: "correo",
 };
 
 export const SUBSCRIPTION_STATUS_LABELS: Record<SubscriptionStatus, string> = {
@@ -150,9 +140,4 @@ export function hasPendingOnboarding(stage: UserStage): boolean {
     stage === "no_onboarding" ||
     stage === "onboarding_in_progress"
   );
-}
-
-// Panel meta: "Sin tiers aún" while the profile has none, else the tiers joined.
-export function describeTiers(tiers: string[]): string {
-  return tiers.length === 0 ? "Sin tiers aún" : tiers.join(", ");
 }

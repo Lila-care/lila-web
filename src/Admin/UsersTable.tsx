@@ -1,5 +1,4 @@
 import { Link } from "wouter";
-import { cn } from "@lila-care/design-system";
 import type { DashboardUserListItemDto, UsersSortKey } from "@/api/users";
 import {
   describeStage,
@@ -13,6 +12,7 @@ import {
   DEFAULT_SORT,
   type UsersFilters,
 } from "@/Admin/usersFilters";
+import { OPEN_USER_STATE } from "@/Admin/useAdminUrl";
 import { AdminTableHeader, StackedRow } from "@/Admin/ledger/AdminTable";
 import {
   USERS_TABLE_COLUMNS,
@@ -67,11 +67,9 @@ function SortHeader({ column, filters, onChange }: SortHeaderProps) {
 function UserRow({
   user,
   href,
-  selected,
 }: {
   user: DashboardUserListItemDto;
   href: string;
-  selected: boolean;
 }) {
   const email = describeUserEmail(user);
   const plan = describeUserPlan(user);
@@ -84,8 +82,8 @@ function UserRow({
     <li className={ROW_BORDER_CLASS}>
       <Link
         href={href}
-        aria-current={selected ? "true" : undefined}
-        className={cn("block rounded-sm", selected && "bg-surface-brand-light")}
+        state={OPEN_USER_STATE}
+        className="block rounded-sm"
         data-testid="user-row"
       >
         <StackedRow
@@ -126,7 +124,6 @@ interface UsersTableProps {
   filters: UsersFilters;
   onChange: (partial: Partial<UsersFilters>) => void;
   hrefFor: (userId: string) => string;
-  selectedUserId: string | null;
 }
 
 export function UsersTable({
@@ -134,7 +131,6 @@ export function UsersTable({
   filters,
   onChange,
   hrefFor,
-  selectedUserId,
 }: UsersTableProps) {
   return (
     <div className="min-w-0" data-testid="users-list">
@@ -157,12 +153,7 @@ export function UsersTable({
       </AdminTableHeader>
       <ul>
         {users.map((user) => (
-          <UserRow
-            key={user.userId}
-            user={user}
-            href={hrefFor(user.userId)}
-            selected={user.userId === selectedUserId}
-          />
+          <UserRow key={user.userId} user={user} href={hrefFor(user.userId)} />
         ))}
       </ul>
     </div>

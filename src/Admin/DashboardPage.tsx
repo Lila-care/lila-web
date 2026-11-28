@@ -6,7 +6,7 @@ import { RangeTabs } from "@/Admin/RangeTabs";
 import { KpiStrip } from "@/Admin/KpiStrip";
 import { buildKpis } from "@/Admin/kpiMetrics";
 import RecentUsersSection from "@/Admin/RecentUsersSection";
-import { UserDetailPanel } from "@/Admin/UserDetailPanel";
+import { WithUserDetail } from "@/Admin/WithUserDetail";
 import { useSelectedUser } from "@/Admin/useAdminUrl";
 import { AdminPageHeader, AdminPageShell } from "@/Admin/ledger/AdminPageShell";
 import { LedgerError } from "@/Admin/ledger/LedgerError";
@@ -57,59 +57,60 @@ function DashboardPage() {
     refetch,
   } = useDashboardStats();
   const announcement = useRangeAnnouncement(stats?.range.days);
-  const { userId, hrefFor, close } = useSelectedUser();
+  const { hrefFor } = useSelectedUser();
 
   return (
     <AdminLayout>
-      <AdminPageShell bottomGlowClass="top-[250.6px]" testId="dashboard-page">
-        <AdminPageHeader
-          title="Resumen"
-          subtitle={`Cómo crecen y vuelven las usuarias de Lila en los últimos ${days} días`}
-          actions={
-            <div className="flex flex-wrap items-center gap-3">
-              {isRefetching && (
-                <span
-                  className="type-admin-caption text-text-muted"
-                  data-testid="range-loading"
-                >
-                  Actualizando…
-                </span>
-              )}
-              <RangeTabs
-                value={days}
-                onChange={setDays}
-                disabled={isInitialLoading}
-              />
-            </div>
-          }
-        />
-
-        <div
-          aria-live="polite"
-          className="sr-only"
-          data-testid="dashboard-live-region"
-        >
-          {announcement}
-        </div>
-
-        {isInitialLoading && <KpiSkeleton />}
-
-        {!isInitialLoading && error && (
-          <LedgerError
-            message="No pudimos cargar el resumen."
-            detail={error}
-            onRetry={refetch}
-            testId="dashboard-error"
+      <WithUserDetail backLabel="Volver a Resumen">
+        <AdminPageShell bottomGlowClass="top-[250.6px]" testId="dashboard-page">
+          <AdminPageHeader
+            title="Resumen"
+            subtitle={`Cómo crecen y vuelven las usuarias de Lila en los últimos ${days} días`}
+            actions={
+              <div className="flex flex-wrap items-center gap-3">
+                {isRefetching && (
+                  <span
+                    className="type-admin-caption text-text-muted"
+                    data-testid="range-loading"
+                  >
+                    Actualizando…
+                  </span>
+                )}
+                <RangeTabs
+                  value={days}
+                  onChange={setDays}
+                  disabled={isInitialLoading}
+                />
+              </div>
+            }
           />
-        )}
 
-        {!isInitialLoading && !error && stats && (
-          <KpiStrip kpis={buildKpis(stats)} days={stats.range.days} />
-        )}
+          <div
+            aria-live="polite"
+            className="sr-only"
+            data-testid="dashboard-live-region"
+          >
+            {announcement}
+          </div>
 
-        <RecentUsersSection hrefFor={hrefFor} selectedUserId={userId} />
-        {userId && <UserDetailPanel userId={userId} onClose={close} />}
-      </AdminPageShell>
+          {isInitialLoading && <KpiSkeleton />}
+
+          {!isInitialLoading && error && (
+            <LedgerError
+              message="No pudimos cargar el resumen."
+              detail={error}
+              onRetry={refetch}
+              testId="dashboard-error"
+            />
+          )}
+
+          {!isInitialLoading && !error && stats && (
+            <KpiStrip kpis={buildKpis(stats)} days={stats.range.days} />
+          )}
+
+          <RecentUsersSection hrefFor={hrefFor} />
+        </AdminPageShell>
+      </WithUserDetail>
     </AdminLayout>
   );
 }

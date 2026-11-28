@@ -66,15 +66,12 @@ export function formatLastActivity(dateStr: string | null): string {
   return months === 1 ? "hace 1 mes" : `hace ${months} meses`;
 }
 
-// "12 sep" / "7 oct · 09:16" for user timestamps (createdAt, milestones). Rendered in Bogotá
+// "12 sep" for user timestamps (createdAt). Rendered in Bogotá
 // time whatever the admin's browser timezone is — same rule as the dashboard ranges.
 const BOGOTA_PARTS_FORMATTER = new Intl.DateTimeFormat("es-CO", {
   timeZone: "America/Bogota",
   day: "numeric",
   month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
 });
 
 function bogotaParts(isoString: string): Record<string, string> {
@@ -90,11 +87,6 @@ function bogotaParts(isoString: string): Record<string, string> {
 export function formatShortDate(isoString: string): string {
   const { day, month } = bogotaParts(isoString);
   return `${day} ${month.replace(".", "").slice(0, 3)}`;
-}
-
-export function formatShortDateTime(isoString: string): string {
-  const { hour, minute } = bogotaParts(isoString);
-  return `${formatShortDate(isoString)} · ${hour}:${minute}`;
 }
 
 const MILLION = 1_000_000;

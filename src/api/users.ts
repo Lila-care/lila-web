@@ -1,5 +1,6 @@
 import { authFetch } from "@/api/authFetch";
 import { handleResponse, jsonAuthHeaders } from "@/api/http";
+import type { PaymentMethodDto, PaymentStatus } from "@/api/payments";
 
 const BASE_URL = import.meta.env.VITE_API_URL;
 
@@ -89,12 +90,62 @@ export interface UserSummaryDto {
   lastPayment: { amountInCents: number; paidAt: string } | null;
 }
 
+export interface UserActivityDto {
+  conversationsLast30Days: number;
+  cycleReportsLast30Days: number;
+  activeDaysLast30Days: number;
+}
+
+export type SubscriptionSource =
+  | "paid"
+  | "admin_trial"
+  | "apple_iap"
+  | "google_play";
+
+export interface UserSubscriptionDetailDto {
+  source: SubscriptionSource;
+  plan: {
+    planId: string;
+    name: string;
+    amountInCents: number;
+    intervalDays: number | null;
+  } | null;
+  status: SubscriptionStatus;
+  currentPeriodEnd: string | null;
+  cancelAtPeriodEnd: boolean;
+  // First approved payment.
+  startedAt: string | null;
+  // From the last approved payment.
+  paymentMethod: PaymentMethodDto | null;
+}
+
+export type PaymentType = "INITIAL" | "RENEWAL";
+
+export type PaymentGateway = "wompi" | "apple" | "google";
+
+export interface UserPaymentDto {
+  transactionId: string;
+  createdAt: string;
+  type: PaymentType;
+  planName: string;
+  amountInCents: number;
+  status: PaymentStatus;
+  paymentMethod: PaymentMethodDto | null;
+  provider: PaymentGateway;
+}
+
 export interface DashboardUserDetailDto extends DashboardUserListItemDto {
   preferredName?: string;
   tiers: string[];
   timeline: TimelineMilestoneDto[];
   stoppedAt: TimelineMilestoneKey | null;
   summary: UserSummaryDto;
+  // Optional: an older backend doesn't send them.
+  activity?: UserActivityDto;
+  // null = no subscription.
+  subscriptionDetail?: UserSubscriptionDetailDto | null;
+  // Newest first.
+  payments?: UserPaymentDto[];
 }
 
 export type UsersSortKey =

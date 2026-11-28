@@ -230,11 +230,11 @@ test.describe("Admin Resumen — usuarias recientes", () => {
     await rows.nth(1).click();
     await expect(page).toHaveURL(/\/admin\/dashboard\?user=u1/);
     // La ficha usa la misma etiqueta de plan que la fila.
-    await expect(page.getByTestId("summary-plan")).toContainText(
+    await expect(page.getByTestId("user-detail-plan")).toHaveText(
       "Invited (cortesía)",
     );
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("user-panel")).toHaveCount(0);
+    await page.getByTestId("user-detail-back").click();
+    await expect(page.getByTestId("user-detail")).toHaveCount(0);
     await expect(rows.nth(1)).toBeFocused();
   });
 

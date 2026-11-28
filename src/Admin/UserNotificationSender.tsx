@@ -20,9 +20,9 @@ interface UserNotificationSenderProps {
   email: string | undefined;
 }
 
-// "Enviar notificación" section of the user detail panel: same simulate → confirm → send flow
-// as the Notificaciones screen, aimed at a single user. The owner renders it with
-// `key={userId}` so switching user starts from a blank form and no stale simulation.
+// "Enviar notificación" from a user's detail: same simulate → confirm → send flow as the
+// Notificaciones screen, aimed at a single user. Every mount starts from a blank form and no
+// stale simulation.
 export function UserNotificationSender({
   userId,
   email,
@@ -37,9 +37,7 @@ export function UserNotificationSender({
   const { simulation } = broadcast;
   const inSync =
     simulation !== null && simulation.signature === payloadSignature(values);
-  const reach = simulation
-    ? describeSingleUserReach(simulation.result)
-    : null;
+  const reach = simulation ? describeSingleUserReach(simulation.result) : null;
   const busy = broadcast.busy !== null;
   const canSend = inSync && reach?.reachable === true && formValid && !busy;
   const recipient = email ?? "esta usuaria";
@@ -50,18 +48,7 @@ export function UserNotificationSender({
   };
 
   return (
-    <section
-      aria-labelledby="user-panel-notify"
-      className="flex flex-col gap-4 border-t border-border-default pt-6"
-      data-testid="user-notify"
-    >
-      <h3
-        id="user-panel-notify"
-        className="type-body-md-strong text-text-primary"
-      >
-        Enviar notificación
-      </h3>
-
+    <div className="flex flex-col gap-4" data-testid="user-notify">
       {broadcast.unavailable && (
         <p
           role="status"
@@ -156,6 +143,6 @@ export function UserNotificationSender({
           onCancel={() => setConfirming(false)}
         />
       )}
-    </section>
+    </div>
   );
 }

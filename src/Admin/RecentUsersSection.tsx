@@ -1,6 +1,7 @@
 import { Link } from "wouter";
 import { cn } from "@lila-care/design-system";
 import { useRecentUsers } from "@/Admin/useRecentUsers";
+import { OPEN_USER_STATE } from "@/Admin/useAdminUrl";
 import type { DashboardUserListItemDto } from "@/api/users";
 import { describeUserEmail, describeUserPlan } from "@/Admin/usersFormat";
 import { formatLastActivity } from "@/Admin/dashboardFormat";
@@ -18,10 +19,9 @@ import chevronIcon from "@/assets/backoffice/chevron-right.svg";
 interface RowProps {
   user: DashboardUserListItemDto;
   href: string;
-  selected: boolean;
 }
 
-function RecentUserRow({ user, href, selected }: RowProps) {
+function RecentUserRow({ user, href }: RowProps) {
   const email = describeUserEmail(user);
   const plan = describeUserPlan(user);
   const lastActivity = formatLastActivity(user.lastActivityAt);
@@ -30,8 +30,8 @@ function RecentUserRow({ user, href, selected }: RowProps) {
     <li className={ROW_BORDER_CLASS}>
       <Link
         href={href}
-        aria-current={selected ? "true" : undefined}
-        className={cn("block rounded-sm", selected && "bg-surface-brand-light")}
+        state={OPEN_USER_STATE}
+        className="block rounded-sm"
         data-testid="recent-user-row"
       >
         <StackedRow title={email} aside={plan} summary={lastActivity} />
@@ -56,7 +56,6 @@ function RecentUserRow({ user, href, selected }: RowProps) {
 
 interface RecentUsersSectionProps {
   hrefFor: (userId: string) => string;
-  selectedUserId: string | null;
 }
 
 function ViewAllLink() {
@@ -75,10 +74,7 @@ function ViewAllLink() {
 
 // Fetches on its own (independent of the stats range): the latest sign-ups are not
 // something scoped to 7/30/90 days.
-function RecentUsersSection({
-  hrefFor,
-  selectedUserId,
-}: RecentUsersSectionProps) {
+function RecentUsersSection({ hrefFor }: RecentUsersSectionProps) {
   const { data, loading, error, refetch } = useRecentUsers();
 
   return (
@@ -124,7 +120,6 @@ function RecentUsersSection({
                   key={user.userId}
                   user={user}
                   href={hrefFor(user.userId)}
-                  selected={user.userId === selectedUserId}
                 />
               ))}
             </ul>

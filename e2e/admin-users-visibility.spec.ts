@@ -7,62 +7,14 @@ import {
   expectNoHorizontalOverflow,
   fulfillJson,
   isPlans,
-  isUserDetail,
   isUsersExport,
   isUsersList,
   mockAdminApi,
   seedAdmin,
   usersPage,
+  isUserDetail,
 } from "./support/adminMocks";
-
-function buildTimeline(reached: string[], detail?: string) {
-  const keys = [
-    "registered",
-    "confirmed",
-    "onboarding_started",
-    "onboarding_question_reached",
-    "onboarding_completed",
-    "first_cycle_report",
-    "first_conversation",
-    "checkout_attempt",
-    "subscription",
-  ];
-  return keys.map((key) => ({
-    key,
-    reachedAt: reached.includes(key) ? "2026-10-07T14:16:00.000Z" : null,
-    ...(key === "onboarding_question_reached" && detail ? { detail } : {}),
-  }));
-}
-
-function buildDetail(
-  overrides: Record<string, unknown> = {},
-  reached: string[] = ["registered", "confirmed", "onboarding_started"],
-  stoppedAt: string | null = "onboarding_question_reached",
-) {
-  return {
-    ...buildUser({
-      stage: "onboarding_in_progress",
-      onboarding: {
-        currentQuestionIndex: 7,
-        totalQuestions: 18,
-        startedAt: "2026-10-07T14:00:00.000Z",
-        updatedAt: "2026-10-07T14:16:00.000Z",
-      },
-      attentionReason: "onboarding_stalled",
-    }),
-    tiers: [],
-    timeline: buildTimeline(reached, "7/18"),
-    stoppedAt,
-    summary: {
-      conversations: 2,
-      cycleReports: 0,
-      plan: null,
-      subscriptionStatus: "none",
-      lastPayment: null,
-    },
-    ...overrides,
-  };
-}
+import { buildLegacyDetail } from "./support/userDetailMocks";
 
 // Records every list request so the tests can assert the query the UI sent.
 async function mockList(page: Page, body = usersPage([buildUser()])) {
@@ -405,7 +357,7 @@ test.describe("Usuarias — tabla", () => {
     await expect(page.getByTestId("users-export")).toHaveCount(0);
   });
 
-  test("viewport 1440 — ordenar por columna y ficha lateral de 440px", async ({
+  test("viewport 1440 — ordenar por columna y abrir la ficha", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -413,7 +365,7 @@ test.describe("Usuarias — tabla", () => {
     await mockAdminApi(page);
     const requests = await mockList(page);
     await page.route(isUserDetail, (route) =>
-      fulfillJson(route, buildDetail()),
+      fulfillJson(route, buildLegacyDetail()),
     );
     await page.goto(`${BASE_URL}/admin/users`);
 
@@ -428,8 +380,7 @@ test.describe("Usuarias — tabla", () => {
       .toBe("desc");
 
     await page.getByTestId("user-row").click();
-    const box = await page.getByTestId("user-panel").boundingBox();
-    expect(box?.width).toBe(440);
+    await expect(page.getByTestId("user-detail-name")).toBeVisible();
     await expectNoHorizontalOverflow(page, 1440);
   });
 
@@ -450,162 +401,15 @@ test.describe("Usuarias — tabla", () => {
         ]),
       );
       await page.route(isUserDetail, (route) =>
-        fulfillJson(route, buildDetail()),
+        fulfillJson(route, buildLegacyDetail()),
       );
       await page.goto(`${BASE_URL}/admin/users`);
 
       await expect(page.getByTestId("user-row")).toHaveCount(1);
       await expectNoHorizontalOverflow(page, width);
       await page.getByTestId("user-row").click();
-      await expect(page.getByTestId("user-panel")).toBeVisible();
+      await expect(page.getByTestId("user-detail-name")).toBeVisible();
       await expectNoHorizontalOverflow(page, width);
     });
   }
-});
-
-test.describe("Usuarias — ficha", () => {
-  test("cuenta sin onboarding — panel con nota, estado de cuenta y sin contenido de chats", async ({
-    page,
-  }) => {
-    await seedAdmin(page);
-    await mockAdminApi(page);
-    await page.route(isUsersList, (route) =>
-      fulfillJson(
-        route,
-        usersPage([
-          buildUser({
-            userId: "u1",
-            stage: "unconfirmed",
-            accountStatus: "unconfirmed",
-            email: "x@gmail.con",
-          }),
-        ]),
-      ),
-    );
-    await page.route(isUserDetail, (route) =>
-      fulfillJson(
-        route,
-        buildDetail(
-          {
-            userId: "u1",
-            email: "x@gmail.con",
-            stage: "unconfirmed",
-            accountStatus: "unconfirmed",
-            provider: "google",
-            onboarding: null,
-          },
-          ["registered"],
-          "confirmed",
-        ),
-      ),
-    );
-    await page.goto(`${BASE_URL}/admin/users`);
-
-    await page.getByTestId("user-row").click();
-
-    const panel = page.getByTestId("user-panel");
-    await expect(panel).toContainText("Todavía no completó el onboarding");
-    await expect(panel).toContainText("Ingresó con Google");
-    await expect(panel).toContainText("Sin confirmar correo");
-    await expect(page.getByTestId("user-panel-typo")).toContainText(
-      "¿posible error de tipeo?",
-    );
-    await expect(page.getByTestId("timeline-confirmed")).toHaveAttribute(
-      "data-state",
-      "stopped",
-    );
-    await expect(panel).not.toContainText("unconfirmed");
-
-    // El botón Cerrar también cierra y conserva los filtros de la lista.
-    await page.getByTestId("user-panel-close").click();
-    await expect(panel).toHaveCount(0);
-    await expect(page).toHaveURL(/\/admin\/users$/);
-  });
-
-  test("panel — resumen de suscriptora, carga, 404 y error con reintento", async ({
-    page,
-  }) => {
-    await seedAdmin(page);
-    await mockAdminApi(page);
-    await page.route(isUsersList, (route) =>
-      fulfillJson(route, usersPage([buildUser({ userId: "u1" })])),
-    );
-    let mode: "ok" | "404" | "500" = "ok";
-    await page.route(isUserDetail, async (route) => {
-      if (mode === "404")
-        return fulfillJson(route, { message: "Not Found" }, 404);
-      if (mode === "500") return fulfillJson(route, { message: "boom" }, 500);
-      return fulfillJson(
-        route,
-        buildDetail(
-          {
-            stage: "subscribed",
-            onboarding: null,
-            attentionReason: null,
-            subscriptionStatus: "past_due",
-            plan: { planId: "p1", name: "Mensual" },
-            summary: {
-              conversations: 12,
-              cycleReports: 4,
-              plan: { planId: "p1", name: "Mensual" },
-              subscriptionStatus: "past_due",
-              lastPayment: {
-                amountInCents: 4_200_000,
-                paidAt: "2026-09-20T15:00:00.000Z",
-              },
-            },
-          },
-          [
-            "registered",
-            "confirmed",
-            "onboarding_started",
-            "onboarding_completed",
-            "subscription",
-          ],
-          "first_cycle_report",
-        ),
-      );
-    });
-
-    mode = "500";
-    await page.goto(`${BASE_URL}/admin/users?user=u1`);
-    await expect(page.getByTestId("user-panel-error")).toBeVisible();
-    mode = "ok";
-    await page
-      .getByTestId("user-panel-error")
-      .getByRole("button", { name: "Reintentar" })
-      .click();
-    await expect(page.getByTestId("summary-plan")).toContainText("Mensual");
-    await expect(page.getByTestId("summary-subscription")).toContainText(
-      "Pago vencido",
-    );
-    await expect(page.getByTestId("summary-last-payment")).toContainText(
-      "20 sep",
-    );
-    await expect(page.getByTestId("summary-conversations")).toContainText("12");
-
-    mode = "404";
-    await page.goto(`${BASE_URL}/admin/users?user=ghost`);
-    await expect(page.getByTestId("user-panel-not-found")).toHaveText(
-      "No encontramos a esta usuaria.",
-    );
-  });
-
-  test("panel — primer render muestra el skeleton, no un panel vacío", async ({
-    page,
-  }) => {
-    await seedAdmin(page);
-    await mockAdminApi(page);
-    await page.route(isUsersList, (route) =>
-      fulfillJson(route, usersPage([buildUser({ userId: "u1" })])),
-    );
-    await page.route(isUserDetail, async (route) => {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      return fulfillJson(route, buildDetail({ userId: "u1" }));
-    });
-    await page.goto(`${BASE_URL}/admin/users?user=u1`);
-    await expect(page.getByTestId("user-panel-loading")).toBeVisible();
-    await expect(page.getByTestId("user-panel-not-found")).toHaveCount(0);
-    await expect(page.getByTestId("user-panel-timeline")).toBeVisible();
-  });
 });

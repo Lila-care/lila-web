@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import { cn } from "@lila-care/design-system";
+import { GLASS_PANEL_CLASS } from "@/Admin/ledger/glass";
 
 interface AdminPanelProps {
   id: string;
@@ -13,7 +14,6 @@ interface AdminPanelProps {
   children: ReactNode;
 }
 
-// Figma "glass" panel: translucent white over the page glow, radius 20.
 export function AdminPanel({
   id,
   title,
@@ -29,7 +29,8 @@ export function AdminPanel({
     <section
       aria-labelledby={titleId}
       className={cn(
-        "flex min-w-0 flex-col rounded-[20px] border border-glass-border bg-glass-surface px-4 backdrop-blur-[14px] md:px-6",
+        GLASS_PANEL_CLASS,
+        "flex min-w-0 flex-col px-4 md:px-6",
         className,
       )}
       data-testid={testId}

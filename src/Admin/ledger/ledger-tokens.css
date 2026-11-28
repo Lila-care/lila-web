@@ -95,7 +95,7 @@
 
 /*
  * Admin v4 (Figma fAVj1toZn8nIMNc2GBblKY — Resumen 1154:238, Usuarias 1162:331, Planes y
- * pagos 1162:725). Todo lo de abajo está PENDING design-token-sync approval — mover a
+ * pagos 1162:725, Detalle de usuaria 1162:528). Todo lo de abajo está PENDING design-token-sync approval — mover a
  * @lila-care/design-system tokens.css cuando se apruebe.
  */
 :root {
@@ -106,6 +106,7 @@
   --status-success: #22c55e;
   --status-warning: #f59e0b;
   --status-error: #fb3640;
+  --status-success-bg: #f0fdf4;
   --admin-placeholder: #828282;
   --glass-surface: rgba(255, 255, 255, 0.62);
   --glass-border: rgba(255, 255, 255, 0.85);
@@ -118,6 +119,7 @@
   --color-status-success: var(--status-success);
   --color-status-warning: var(--status-warning);
   --color-status-error: var(--status-error);
+  --color-status-success-bg: var(--status-success-bg);
   --color-admin-placeholder: var(--admin-placeholder);
   --color-glass-surface: var(--glass-surface);
   --color-glass-border: var(--glass-border);
@@ -129,6 +131,18 @@
   font-size: 24px;
   line-height: 32px;
   font-weight: 600;
+}
+@utility type-admin-subtitle {
+  font-family: Poppins, sans-serif;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+@utility type-admin-body-lg {
+  font-family: Inter, sans-serif;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
 }
 @utility type-admin-heading {
   font-family: Poppins, sans-serif;
