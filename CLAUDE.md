@@ -49,7 +49,7 @@ Single `<Switch>`, three route families:
   "Simular envío" (`dryRun:true`) → separate "Enviar de verdad" behind a confirm dialog; the real
   send unlocks only for a simulation of the exact same data (`payloadSignature`), needs an
   allowlist (1..200 subs) and ≥1 device. A 404 shows an "endpoint not deployed yet" notice. The
-  mobile tab bar uses `tabLabel: "Avisos"` (7 tabs don't fit long labels).
+  mobile tab bar uses `shortLabel: "Avisos"` (7 tabs don't fit long labels).
   The user detail panel (`UserDetailPanel.tsx`) ends with `UserNotificationSender.tsx`: same
   flow for ONE user (`allowlistUserIds:[userId]`), sharing `useBroadcast`, `NotificationMessageFields`
   and `ConfirmSendDialog`; rendered with `key={userId}` so changing user resets it.
@@ -68,105 +68,57 @@ Single `<Switch>`, three route families:
 
 ### API layer (`src/api/`)
 One file per backend domain: `dashboard.ts`, `users.ts`, `forms.ts`, `cycleTracking.ts`,
-`lila.ts`, `plans.ts`, `discounts.ts`, `subscribers.ts`, plus `authFetch.ts`. Convention per file: TypeScript interfaces that mirror the ms-lila
+`lila.ts`, `plans.ts`, `discounts.ts`, `subscribers.ts`, `payments.ts`, plus `authFetch.ts`. Convention per file: TypeScript interfaces that mirror the ms-lila
 DTO **exactly** (comments in `dashboard.ts` say this explicitly — "mirror BE contract exactly"),
 then plain async functions (`fetchX(token, ...)`) that call `authFetch` and return typed data.
 No React Query/SWR — data fetching is done via hooks that hold their own `useState`/`useEffect`.
 
-### Admin dashboard (`src/Admin/`)
-- `DashboardPage.tsx` — composes the stats view; `useDashboardStats.ts` fetches
-  `GET /admin/dashboard/stats` for a selectable day range (`RangeSelector.tsx`).
-- Dashboard v2 "Ledger" (Figma `fAVj1toZn8nIMNc2GBblKY`, page `304:9`) replaced the KPICard/
-  CategoryBreakdown/DataTable cards with flat ledger rows: no shadows, gradients or nested cards,
-  and the MRR figure is the only strong element. Sections: `RevenueSection.tsx` (MRR + status/plan
-  breakdowns), `ActivitySection.tsx` (5 KPI rows with sparklines; stacked layout below `xl`),
-  `TierSection.tsx`, `RecentUsersSection.tsx` (`GET /admin/dashboard/users/recent`, fetched once,
-  no polling — each call scans full tables in ms-lila). Ledger primitives are LOCAL in
-  `src/Admin/ledger/` (SectionTitle, KpiLedgerRow, BreakdownLedgerRow, LedgerBar, Sparkline on
-  recharts, StatusMarker, UserRow/UsersList, skeleton/error/missing-value) — candidates to promote
-  to `@lila-care/design-system` later.
-- `src/Admin/ledger/ledger-tokens.css` holds tokens NOT yet approved (`--teal-700`, `--teal-500`,
-  `--radius-xs`, `--border-strong`, `type-*` text utilities), all marked
-  `PENDING design-token-sync approval`. Move them to the package's `tokens.css` once approved.
-  Text utilities use the `type-` prefix on purpose: `cn()`/tailwind-merge treats unknown `text-*`
-  classes as colors and drops them.
-- Radius: before `@lila-care/design-system@0.4.1`, `rounded-sm/md/lg/xl` rendered square (the
-  package built them as `calc()` over an undefined `--radius`). Fixed in 0.4.1 (`--radius: 12px`
-  → sm 8px, md 10px, lg 12px, xl 16px); use `rounded-sm` for Figma's radius/sm (8px).
-- `AdminLayout.tsx` + `AdminNavItem.tsx` — shared shell for every admin page: 220px sidebar
-  (`lg+`), 80px rail with labels (`md`), fixed bottom tab bar + "Cerrar sesión" link at the end
-  of the content (below `md`). Active item = semibold label + 2px teal mark, never a filled box.
-  `index.css` has an unlayered `a:hover { color }`, so nav colors go on the inner icon/label, not
-  on the link.
-- Gestión de Planes (`/admin/plans`, Figma `fAVj1toZn8nIMNc2GBblKY`, 375 frame `332:2255`) —
-  `PlansPage.tsx` orchestrates 3 tabs (`LedgerTabs`, local state, not in the URL): Planes /
-  Descuentos / Suscriptoras, over ms-lila `admin/subscription/{plans,discounts,subscribers}`.
-  Data: `usePlans` (plans + active discounts → inline promo via `resolvePlanPromo`), `useDiscounts`,
-  `useSubscribers(enabled)` (cursor pagination, only requested once its tab opens — each call
-  scans the table). `PlansTabSections.tsx` holds the per-tab 4 states; `PlansLedger`/
-  `DiscountsLedger`/`SubscribersLedger` render rows via `ledger/ResponsiveLedgerRow` (stacked
-  below `lg`, the stacked row itself is the edit trigger; grid from `lg` with the Figma widths as
-  fr ratios in `ledgerColumns.ts`). `PlanPanel`/`DiscountPanel` sit in `ledger/SidePanel`
-  (radix-ui `Dialog`: scrim + 420px sheet on `bg-card`, full width below `md`; Escape/scrim/✕
-  all go through the owner's close handler, which confirms unsaved changes; focus starts on the
-  first field and returns to the opener, or to the page `h1` if the opener is gone). Business rules kept from PR #41: deactivating a plan needs a
-  second "¿Confirmar desactivación?" click; only an active `static` discount strikes through a
-  plan's price (`custom` codes never do); Suscriptoras is read-only. Discount windows are
-  Colombian calendar days: written as `YYYY-MM-DDT00:00:00-05:00` / `T23:59:59.999-05:00` and
-  read back with the same fixed UTC-5 offset (`bogotaDate.ts`), whatever the browser timezone.
-  Editing a discount PATCHes only the changed fields (no request if nothing changed). Hooks keep
-  rows mounted on refetch (`loading` = first load only, `refreshing` after) and drop stale
-  responses; a failed "Cargar más" is inline (`loadMoreError`) and retries the same cursor.
-  `src/api/http.ts` (`handleResponse` → typed `ApiError` with status + Nest `message`
-  string/array) backs plans/discounts/subscribers; `plansErrors.ts` maps ms-lila's messages to
-  Spanish copy with a generic fallback — raw BE text never reaches the UI. Copy/formatters live
-  in `plansFormat.ts`. No white page surfaces: only the side panel uses the card surface.
-- Ledger primitives added for Planes (also local, promotion candidates): `LedgerTabs`,
-  `LedgerEmptyState` (dashed box), `LedgerButton` (package `Button` minus gradient/shadow/scale,
-  radius-lg) + `TextButton` (inline primary text action), `FormField` + `FIELD_CONTROL_CLASS`,
-  `SidePanel`/`SidePanelFooter`. `ledger-tokens.css` gained `--overlay-scrim` and
-  `type-h1`/`type-h2`/`type-h3`/`type-label-sm-strong`, all PENDING design-token-sync approval.
-- `FormsTable.tsx` still builds its own table manually with `@tanstack/react-table` (raw
-  `Table`/`TableHeader`/... primitives, `useReactTable`, `ColumnDef[]`). There is no shared generic
-  `<DataTable>` wrapper in this repo yet.
-- Dashboard v3 + Usuarias v3 ("usuarias visibles", Figma `fAVj1toZn8nIMNc2GBblKY` page `304:9`,
-  ms-lila `GET /admin/dashboard/users[/recent|/attention|/:userId]` + `funnel` in `/stats`). The
-  user list now starts from Cognito in the BE, so accounts without a profile (unconfirmed, no
-  onboarding) show up.
-  - `DashboardPage` adds `FunnelSection` (7 `FunnelRow`s from `stats.funnel`, each a link to
-    `/admin/users?stage=…&from=&to=`) and `AttentionSection` (`useAttentionUsers`, max 5
-    `AttentionRow`s, empty = "Nadie requiere atención"). `RecentUsersSection` now renders 8
-    `UserRow`s via `ledger/UsersList` (no client-side sorting any more). KPIs "Nuevas usuarias" /
-    "Usuarias activas" are links (`?from&to` / `?from&to&activeInRange=true`); "activa" has a
-    focus-accessible `DefinitionTip`; `retention.unconfirmedCount` renders the note
-    "Incluye N cuentas sin confirmar".
-  - `UsersPage` = tabs "Usuarias" (`UsersListSection`) / "Template" (`TemplateSection`, moved out
-    of the old page unchanged). The old `UsersTable`/`UserDetails` modal are gone.
-  - **URL state, no extra routes**: filters live in the query string (`?stage=&from=&to=&search=
-    &sort=&order=&page=&activeInRange=`; parse/build in `usersFilters.ts`, hooks in
-    `useAdminUrl.ts`: `useUsersFilters`, `useSelectedUser`). The detail panel is `?user=<userId>`
-    on whatever admin page is open (dashboard or users), so closing keeps the filters and the
-    panel opens from Recientes / Atención / Usuarias. Filter changes use `replace`; opening a row
-    is a normal link (push).
-  - `UserDetailPanel` (radix `Dialog`: scrim, focus trap, Escape/Cerrar close, focus returns to
-    the opener) = 440px sheet from `lg`, full screen below. Content: identity, `Timeline`
-    (`TimelineItem` done/stopped/pending) from `detail.timeline`, `Resumen`, privacy note. "Se
-    detuvo acá" is only highlighted for onboarding milestones (`isStoppedHighlight`); later missing
-    milestones are just "Aún no". Never shows chat/answer content.
-  - Rows: one `<a>` per row (`UserRow`/`FunnelRow`/`AttentionRow`), never `onClick` on `<tr>`;
-    colors live on inner spans (global `a:hover`). Columns appear from `xl` (`USERS_LIST_COLUMNS`),
-    below that rows are two stacked lines (768 for Usuarias was not designed: rail + stacked rows +
-    full-screen panel is the approved fallback).
-  - Copy/enums: `usersFormat.ts` maps stage / accountStatus / provider / subscriptionStatus /
-    attentionReason / milestones to Spanish (raw enums never reach the UI); the ".con" typo hint
-    (`looksLikeEmailTypo`) is computed in the FE for `unconfirmed` accounts. `StageMarker` has the
-    4 Figma variants (ring/half/filled/teal). Dates for users render in America/Bogota
-    (`formatShortDate`/`formatShortDateTime`).
-  - Tests: `e2e/admin-users-visibility.spec.ts` (all API mocked with exact-path matchers: the glob
-    `/admin/dashboard/users*` would also swallow `/recent`, `/attention` and `/:userId`).
+### Admin v4 (`src/Admin/`)
+Figma `fAVj1toZn8nIMNc2GBblKY`: Resumen `1154:238`, Usuarias `1162:331`, Planes y pagos `1162:725`.
+Only the 1440 frames exist; below that we keep the rail, the bottom tab bar and stacked rows.
+- **Shell**: `AdminLayout` + `AdminNavItem`: light 248px sidebar (`lg+`), 80px rail (`md`), bottom
+  tab bar + logout at the end of the content (below `md`). Navigation and role filtering live in
+  `adminNav.ts` (`visibleNavGroups`; `shortLabel` for rail/tab bar). Only sections with a real
+  route are listed. The user chip takes name/role from the session (`adminUser.ts`).
+  `index.css` has an unlayered `a:hover { color }`, so colors go on inner elements, not the link.
+  Page primitives: `ledger/AdminPageShell`, `AdminPanel`, `AdminTable`, `adminColumns.ts`.
+- **Resumen** (`DashboardPage`): range 7/30/90 (`RangeTabs`), 3 KPIs (`KpiStrip`, `kpiMetrics.ts`,
+  compared with `stats.previous`; "—" when there is no base) and `RecentUsersSection`: the 8 latest
+  sign-ups (`/admin/dashboard/users?sort=createdAt&order=desc&limit=8&page=1`, not `/recent`, which
+  also ranks by activity). `ReportsPage` still uses `RangeSelector`.
+- **Usuarias**: tabs Usuarias (`UsersListSection`) / Template (`TemplateSection`). Filters live in
+  the query string (`?search&plan&stage&activity&sort&order&page`, `usersFilters.ts`; hooks in
+  `useAdminUrl.ts`), 10 per page, CSV of every filtered row via `/admin/dashboard/users/export`
+  (no `page`/`limit`: the BE rejects them). The BE filters by the 5 `stage` values only. Show the
+  plan from the item's top-level `plan`/`isInvited` (not the detail's `summary.plan`).
+- **User detail**: `?user=<userId>` over Resumen or Usuarias. `UserDetailPanel` (radix `Dialog`),
+  timeline with `TimelineItem`/`StageMarker`, never chat or answer content.
+- **Planes y pagos** (`/admin/plans`): tabs Planes / Descuentos / Suscriptoras (`LedgerTabs`, local
+  state). Planes is `PlansOverviewTab` (revenue, distribution, plan table, 5 recent payments; each
+  block owns its 4 states). Invited trials are subtracted from `byStatus.active` and each paid
+  plan's `activeCount`; Free = `totalUsers` − active (`plansOverview.ts`, `planRows.ts`). The chart
+  is "Ingresos cobrados" (approved payments per month, not MRR history). Payments come from
+  `src/api/payments.ts`; only Wompi charges, and old rows have no payment method ("—").
+  Plans are edited from the row's "Editar" button; the Invited row has none.
+- **Plans business rules** (from PR #41): deactivating a plan needs a second "¿Confirmar
+  desactivación?" click; only an active `static` discount strikes through a price; Suscriptoras is
+  read-only. Discount windows are Colombian calendar days (`bogotaDate.ts`, fixed UTC-5); editing a
+  discount PATCHes only changed fields. `useSubscribers` is requested only once its tab opens.
+  `PlanPanel`/`DiscountPanel` use `ledger/SidePanel` and confirm unsaved changes on close.
+  `plansErrors.ts` maps ms-lila messages to Spanish: raw BE text never reaches the UI.
+- **CSV exports**: `useCsvExport` + `csv.ts` (neutralizes spreadsheet formulas).
+- **Tokens**: `ledger/ledger-tokens.css` holds tokens and `type-*` utilities (including
+  `type-admin-*`) still PENDING design-token-sync approval. Use the `type-` prefix: `cn()` treats
+  unknown `text-*` classes as colors. With `@lila-care/design-system` ≥0.4.1 `rounded-sm` is 8px.
+- **Assets**: Figma exports in `src/assets/backoffice/` (avoid `/admin/` in asset paths:
+  `landing.spec.ts` counts those URLs as API calls).
+- **Tests**: `e2e/admin-{dashboard,users-visibility,plans}.spec.ts`, mocks in
+  `e2e/support/adminMocks.ts`. Run with `VITE_CLIENT_ID=e2e-test-client-id` (what CI uses).
+- `FormsTable.tsx` still builds its own table with `@tanstack/react-table`; there is no shared
+  generic `<DataTable>`.
 - `FormsPage.tsx`/`FormEditor.tsx`/`FormQuestionBuilder.tsx` — onboarding form builder/editor.
 - `dashboardFormat.ts` — pure formatting helpers (`formatDateLong`, `formatCurrency`, `formatCount`,
-  `formatPercent`, `findPeak`/`describePeak`, `formatRelativeDate`, `describeTrend`). No date library dependency (`date-fns`/`dayjs`/etc.) — everything goes
+  `formatPercent`, `formatLastActivity`, `formatShortDate`, `formatCompactCurrency`). No date library dependency (`date-fns`/`dayjs`/etc.) — everything goes
   through native `Intl`/`Date`. Follow this convention for any new formatter instead of adding
   a dependency.
 - `Login.tsx`/`ChangePassword.tsx`/`AuthCallback.tsx`/`AdminLayout.tsx` — admin auth shell.

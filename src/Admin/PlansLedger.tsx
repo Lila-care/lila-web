@@ -1,112 +1,138 @@
-import { formatCurrency } from "@/Admin/dashboardFormat";
+import { formatCount, formatCurrency } from "@/Admin/dashboardFormat";
+import { describePromo } from "@/Admin/plansFormat";
+import type { PlanTableRow } from "@/Admin/planRows";
+import { LedgerButton } from "@/Admin/ledger/LedgerButton";
+import { AdminTableHeader, StackedRow } from "@/Admin/ledger/AdminTable";
 import {
-  describePromo,
-  formatBillingCycle,
-  formatDailyLimit,
-  formatPlanStatus,
-  summarizePlan,
-} from "@/Admin/plansFormat";
-import { PlanRow } from "@/Admin/usePlans";
-import { LedgerHeader } from "@/Admin/ledger/LedgerHeader";
-import { PLANS_LEDGER_COLUMNS } from "@/Admin/ledger/ledgerColumns";
-import {
-  LedgerStatusText,
-  ResponsiveLedgerRow,
-} from "@/Admin/ledger/ResponsiveLedgerRow";
-import { TextButton } from "@/Admin/ledger/LedgerButton";
+  PLANS_TABLE_COLUMNS,
+  ROW_BORDER_CLASS,
+  rowCellsClass,
+} from "@/Admin/ledger/adminColumns";
+import { StatusDot } from "@/Admin/ledger/StatusDot";
 
 // An active `static` discount strikes the original price above the promo price, with the
 // discount itself underneath — `custom` (code) discounts never reach here, see resolvePlanPromo.
-function PriceCell({ row }: { row: PlanRow }) {
-  if (!row.promo) {
-    return (
-      <span className="type-body-md text-text-primary">
-        {formatCurrency(row.amountInCents)}
-      </span>
-    );
-  }
+function Price({ row }: { row: PlanTableRow }) {
+  const promo = row.plan?.promo;
+  if (!promo) return <span>{row.price}</span>;
   return (
     <span
       className="flex min-w-0 flex-col gap-0.5"
-      data-testid={`plan-price-promo-${row.planId}`}
+      data-testid={`plan-price-promo-${row.id}`}
     >
-      <span className="type-body-sm text-text-secondary line-through">
-        {formatCurrency(row.promo.originalAmountInCents)}
+      <span className="type-admin-caption text-text-secondary line-through">
+        {formatCurrency(promo.originalAmountInCents)}
       </span>
-      <span className="type-body-md text-text-primary">
-        {formatCurrency(row.promo.finalAmountInCents)}
-      </span>
-      <span className="type-body-sm text-text-secondary">
-        {describePromo(row.promo)}
+      <span>{formatCurrency(promo.finalAmountInCents)}</span>
+      <span className="type-admin-caption text-text-secondary">
+        {describePromo(promo)}
       </span>
     </span>
   );
 }
 
-function PlanStatus({ row }: { row: PlanRow }) {
+function EditButton({
+  row,
+  onEdit,
+  testId,
+}: {
+  row: PlanTableRow;
+  onEdit: (planId: string) => void;
+  testId: string;
+}) {
   return (
-    <LedgerStatusText tone={row.status === "active" ? "accent" : "muted"}>
-      {formatPlanStatus(row.status)}
-    </LedgerStatusText>
+    <LedgerButton
+      tone="lilac"
+      onClick={() => onEdit(row.id)}
+      aria-label={`Editar plan ${row.name}`}
+      data-testid={testId}
+    >
+      Editar
+    </LedgerButton>
+  );
+}
+
+interface PlanTableItemProps {
+  row: PlanTableRow;
+  onEdit: (planId: string) => void;
+}
+
+function PlanTableItem({ row, onEdit }: PlanTableItemProps) {
+  const users = row.users === null ? "—" : formatCount(row.users);
+  const status = (
+    <StatusDot tone={row.active ? "success" : "neutral"}>
+      {row.active ? "Activo" : "Inactivo"}
+    </StatusDot>
+  );
+
+  return (
+    <li className={ROW_BORDER_CLASS} data-testid={`plan-row-${row.id}`}>
+      <div className="flex items-center gap-3 xl:hidden">
+        <StackedRow
+          title={row.name}
+          aside={<Price row={row} />}
+          summary={
+            <>
+              {status}
+              <span>
+                {row.billing} · Usuarias: {users}
+              </span>
+            </>
+          }
+        />
+        {row.plan && (
+          <EditButton
+            row={row}
+            onEdit={onEdit}
+            testId={`plan-edit-mobile-${row.id}`}
+          />
+        )}
+      </div>
+      <div className={rowCellsClass(PLANS_TABLE_COLUMNS)}>
+        <span className="type-admin-label min-w-0 break-words text-text-primary">
+          {row.name}
+        </span>
+        <span className="type-admin-body text-text-primary">
+          <Price row={row} />
+        </span>
+        <span className="type-admin-body text-text-secondary">
+          {row.billing}
+        </span>
+        <span className="type-admin-body text-text-primary">{users}</span>
+        <span className="type-admin-body text-text-primary">{status}</span>
+        <span>
+          {row.plan && (
+            <EditButton
+              row={row}
+              onEdit={onEdit}
+              testId={`plan-edit-${row.id}`}
+            />
+          )}
+        </span>
+      </div>
+    </li>
   );
 }
 
 interface PlansLedgerProps {
-  rows: PlanRow[];
+  rows: PlanTableRow[];
   onEdit: (planId: string) => void;
 }
 
 export function PlansLedger({ rows, onEdit }: PlansLedgerProps) {
   return (
     <div className="min-w-0">
-      <LedgerHeader
-        className={`hidden gap-x-4 lg:grid ${PLANS_LEDGER_COLUMNS}`}
-      >
+      <AdminTableHeader columnsClass={PLANS_TABLE_COLUMNS}>
         <span>Plan</span>
         <span>Precio</span>
-        <span>Ciclo</span>
-        <span>Límite diario</span>
+        <span>Cobro</span>
+        <span>Usuarias</span>
         <span>Estado</span>
-        <span className="text-right">Acciones</span>
-      </LedgerHeader>
-      <ul className="flex flex-col gap-3 lg:gap-0">
+        <span className="sr-only">Acciones</span>
+      </AdminTableHeader>
+      <ul>
         {rows.map((row) => (
-          <ResponsiveLedgerRow
-            key={row.planId}
-            testId={`plan-row-${row.planId}`}
-            columnsClass={PLANS_LEDGER_COLUMNS}
-            alignTop={row.promo !== null}
-            onOpen={() => onEdit(row.planId)}
-            stacked={{
-              title: row.name,
-              status: <PlanStatus row={row} />,
-              summary: summarizePlan(row, row.promo),
-            }}
-            cells={
-              <>
-                <span className="type-body-md min-w-0 break-words text-text-primary">
-                  {row.name}
-                </span>
-                <PriceCell row={row} />
-                <span className="type-body-sm text-text-secondary">
-                  {formatBillingCycle(row.intervalDays)}
-                </span>
-                <span className="type-body-sm text-text-secondary">
-                  {formatDailyLimit(row.maxInteractionsPerDay)}
-                </span>
-                <PlanStatus row={row} />
-                <span className="text-right">
-                  <TextButton
-                    onClick={() => onEdit(row.planId)}
-                    aria-label={`Editar plan ${row.name}`}
-                    data-testid={`plan-edit-${row.planId}`}
-                  >
-                    Editar
-                  </TextButton>
-                </span>
-              </>
-            }
-          />
+          <PlanTableItem key={row.id} row={row} onEdit={onEdit} />
         ))}
       </ul>
     </div>

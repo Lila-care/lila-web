@@ -1,11 +1,11 @@
 import {
-  cn,
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@lila-care/design-system";
+import chevronDownIcon from "@/assets/backoffice/chevron-down.svg";
 
 export interface SelectFilterOption {
   value: string;
@@ -13,47 +13,45 @@ export interface SelectFilterOption {
 }
 
 interface SelectFilterProps {
+  // Visible prefix inside the trigger ("Plan:"), also the accessible name.
+  label: string;
   value: string;
   options: SelectFilterOption[];
   onChange: (value: string) => void;
-  // The accessible name (there is no visible label in the Figma filter bar).
-  label: string;
-  // Figma "applied" state: a filter other than the default is active.
-  applied: boolean;
   testId: string;
 }
 
-// Figma Select/filter (889:2324): 36px, radius 8, 1px border. Default = border/strong;
-// applied = surface/brand-light fill + brand/primary border. Built on the design system's
-// Radix Select (keyboard + aria for free).
+// Figma Admin v4 filter select: white box, "Label: value" + chevron. Built on the design
+// system's Radix Select (keyboard + aria for free); its built-in chevron is hidden in favor
+// of the Figma asset.
 export function SelectFilter({
+  label,
   value,
   options,
   onChange,
-  label,
-  applied,
   testId,
 }: SelectFilterProps) {
   return (
     <Select value={value} onValueChange={onChange}>
       <SelectTrigger
-        aria-label={label}
-        className={cn(
-          "type-body-md w-full rounded-sm px-3 text-text-primary shadow-none sm:w-auto sm:min-w-44",
-          applied
-            ? "border-brand-primary bg-surface-brand-light"
-            : "border-border-strong bg-surface-default",
-        )}
+        aria-label={`${label}`}
+        className="h-auto w-full justify-between gap-2 rounded-md border-admin-divider bg-surface-default px-3 py-2.5 shadow-none data-[size=default]:h-auto sm:w-auto [&>svg]:hidden"
         data-testid={testId}
       >
-        <SelectValue />
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="type-admin-body text-text-secondary">{label}:</span>
+          <span className="type-admin-label truncate text-text-primary">
+            <SelectValue />
+          </span>
+        </span>
+        <img src={chevronDownIcon} alt="" width={20} height={20} />
       </SelectTrigger>
-      <SelectContent className="rounded-sm border-border-default bg-surface-default shadow-none">
+      <SelectContent className="rounded-md border-admin-divider bg-surface-default shadow-none">
         {options.map((option) => (
           <SelectItem
             key={option.value}
             value={option.value}
-            className="type-body-md text-text-primary focus:bg-surface-muted focus:text-text-primary"
+            className="type-admin-body text-text-primary focus:bg-surface-muted focus:text-text-primary"
           >
             {option.label}
           </SelectItem>

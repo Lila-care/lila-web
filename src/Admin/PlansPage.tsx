@@ -5,7 +5,6 @@ import { useDiscounts } from "@/Admin/useDiscounts";
 import { useSubscribers } from "@/Admin/useSubscribers";
 import {
   describeDiscountCount,
-  describePlanCount,
   describeSubscriberCount,
 } from "@/Admin/plansFormat";
 import { DiscountRow } from "@/Admin/DiscountsLedger";
@@ -13,11 +12,18 @@ import { PlanPanel } from "@/Admin/PlanPanel";
 import { DiscountPanel } from "@/Admin/DiscountPanel";
 import {
   DiscountsTab,
-  PlansTab,
   SubscribersTab,
   type PlansTabKey,
 } from "@/Admin/PlansTabSections";
-import { LedgerButton } from "@/Admin/ledger/LedgerButton";
+import { PlansOverviewTab } from "@/Admin/PlansOverviewTab";
+import {
+  PlansHeaderActions,
+  type CreateAction,
+} from "@/Admin/PlansHeaderActions";
+import { useSubscriptionOverview } from "@/Admin/useSubscriptionOverview";
+import { useCsvExport } from "@/Admin/useCsvExport";
+import { loadPaymentsCsv } from "@/Admin/paymentsCsv";
+import { AdminPageHeader, AdminPageShell } from "@/Admin/ledger/AdminPageShell";
 import { LedgerTabs, type LedgerTab } from "@/Admin/ledger/LedgerTabs";
 import { PLANS_PAGE_TITLE_ID } from "@/Admin/ledger/tabIds";
 
@@ -28,7 +34,9 @@ const TABS: LedgerTab<PlansTabKey>[] = [
 ];
 
 type PanelState =
-  { kind: "closed" } | { kind: "create" } | { kind: "edit"; id: string };
+  | { kind: "closed" }
+  | { kind: "create" }
+  | { kind: "edit"; id: string };
 
 function usePanelState(onOpen: () => void) {
   const [panel, setPanel] = useState<PanelState>({ kind: "closed" });
@@ -58,56 +66,13 @@ function resolvePanelEntity<T>(
   return { open: entity !== null, entity };
 }
 
-interface HeaderAction {
-  label: string;
-  onClick: () => void;
-  testId: string;
-}
-
-interface PageHeaderProps {
-  subtitle: string | null;
-  action: HeaderAction | null;
-}
-
-function PageHeader({ subtitle, action }: PageHeaderProps) {
-  return (
-    <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1
-          id={PLANS_PAGE_TITLE_ID}
-          tabIndex={-1}
-          className="type-h2 md:type-h1 text-text-primary focus:outline-none"
-        >
-          Gestión de Planes
-        </h1>
-        {subtitle && (
-          <p
-            className="type-body-sm text-text-secondary"
-            data-testid="plans-page-subtitle"
-          >
-            {subtitle}
-          </p>
-        )}
-      </div>
-      {action && (
-        <LedgerButton
-          onClick={action.onClick}
-          className="hidden shrink-0 md:inline-flex"
-          data-testid={action.testId}
-        >
-          {action.label}
-        </LedgerButton>
-      )}
-    </header>
-  );
-}
-
 // Plans + discounts are small catalogs loaded on mount (the Descuentos tab needs plan names
 // and the Planes tab needs active discounts); the subscriber scan waits for its tab.
 function usePlansPageData() {
   const [subscribersRequested, setSubscribersRequested] = useState(false);
   const plans = usePlans();
   const discounts = useDiscounts();
+  const overview = useSubscriptionOverview();
   const subscribers = useSubscribers(subscribersRequested);
 
   // A discount change can add/remove a plan's inline promo, so the plan list reloads too.
@@ -131,6 +96,7 @@ function usePlansPageData() {
   return {
     plans,
     discounts,
+    overview,
     subscribers,
     requestSubscribers: () => setSubscribersRequested(true),
     createDiscount,
@@ -148,12 +114,10 @@ function usePlansPageData() {
 type PlansPageData = ReturnType<typeof usePlansPageData>;
 
 function headerSubtitle(tab: PlansTabKey, data: PlansPageData): string | null {
-  const { plans, subscribers } = data;
+  const { subscribers } = data;
   switch (tab) {
     case "plans":
-      return plans.loading || plans.error
-        ? null
-        : describePlanCount(plans.plans);
+      return "Ingresos, suscripciones y configuración de planes";
     case "discounts":
       return data.discountsLoading || data.discountsError
         ? null
@@ -180,7 +144,7 @@ function PlansPage() {
     if (tab === "subscribers") data.requestSubscribers();
   };
 
-  const actions: Record<PlansTabKey, HeaderAction | null> = {
+  const actions: Record<PlansTabKey, CreateAction | null> = {
     plans: {
       label: "Crear plan",
       onClick: planPanel.openCreate,
@@ -194,6 +158,12 @@ function PlansPage() {
     subscribers: null,
   };
   const action = actions[activeTab];
+  const csv = useCsvExport("pagos", loadPaymentsCsv);
+  const exportAction =
+    activeTab === "plans"
+      ? { exporting: csv.exporting, onClick: csv.exportCsv }
+      : null;
+  const subtitle = headerSubtitle(activeTab, data);
 
   const planEditor = resolvePanelEntity(planPanel.panel, (id) =>
     plans.plans.find((p) => p.planId === id),
@@ -204,39 +174,52 @@ function PlansPage() {
 
   return (
     <AdminLayout>
-      <div
-        className="flex min-h-full flex-col gap-5 px-5 py-6 md:gap-0 md:px-8 md:pt-8 md:pb-10 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-16"
-        data-testid="plans-page"
-      >
-        <PageHeader
-          subtitle={headerSubtitle(activeTab, data)}
-          action={action}
+      <AdminPageShell bottomGlowClass="top-[446px]" testId="plans-page">
+        <AdminPageHeader
+          title="Planes y pagos"
+          titleId={PLANS_PAGE_TITLE_ID}
+          subtitle={
+            subtitle && (
+              <span data-testid="plans-page-subtitle">{subtitle}</span>
+            )
+          }
+          actions={
+            <PlansHeaderActions
+              create={action}
+              exportAction={exportAction}
+              placement="header"
+            />
+          }
         />
-
-        <div className="md:mt-2">
-          <LedgerTabs
-            tabs={TABS}
-            activeId={activeTab}
-            onChange={changeTab}
-            label="Secciones de planes"
-          />
-        </div>
-
-        {/* Figma 375: the create action drops below the tabs, full width. */}
-        {action && (
-          <LedgerButton
-            onClick={action.onClick}
-            className="w-full md:hidden"
-            data-testid={`${action.testId}-mobile`}
+        {csv.error && (
+          <p
+            role="alert"
+            className="type-admin-body text-destructive"
+            data-testid="plans-export-error"
           >
-            {action.label}
-          </LedgerButton>
+            {csv.error}
+          </p>
         )}
 
-        <div className="min-w-0 md:mt-6">
+        <LedgerTabs
+          tabs={TABS}
+          activeId={activeTab}
+          onChange={changeTab}
+          label="Secciones de planes"
+        />
+
+        {/* On mobile the actions drop below the tabs, full width. */}
+        <PlansHeaderActions
+          create={action}
+          exportAction={exportAction}
+          placement="mobile"
+        />
+
+        <div className="min-w-0">
           {activeTab === "plans" && (
-            <PlansTab
+            <PlansOverviewTab
               plans={plans}
+              overview={data.overview}
               onCreate={planPanel.openCreate}
               onEdit={planPanel.openEdit}
             />
@@ -255,7 +238,7 @@ function PlansPage() {
             <SubscribersTab subscribers={data.subscribers} />
           )}
         </div>
-      </div>
+      </AdminPageShell>
 
       {planEditor.open && (
         <PlanPanel

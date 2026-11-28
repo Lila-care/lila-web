@@ -66,10 +66,9 @@ export function useUsersFilters() {
     () =>
       setFilters({
         search: DEFAULT_FILTERS.search,
+        plan: DEFAULT_FILTERS.plan,
         stage: DEFAULT_FILTERS.stage,
-        from: DEFAULT_FILTERS.from,
-        to: DEFAULT_FILTERS.to,
-        activeInRange: false,
+        activity: DEFAULT_FILTERS.activity,
       }),
     [setFilters],
   );

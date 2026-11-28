@@ -13,7 +13,7 @@ import type { BroadcastResult } from "../src/api/notifications";
 const BROADCAST_URL = `${API_URL}/admin/notifications/broadcast`;
 const isUsersList = (url: URL) => url.pathname === "/admin/dashboard/users";
 const isUserDetail = (url: URL) =>
-  /^\/admin\/dashboard\/users\/(?!recent$|attention$)[^/]+$/.test(url.pathname);
+  /^\/admin\/dashboard\/users\/(?!export$)[^/]+$/.test(url.pathname);
 
 function buildUser(userId: string, email: string) {
   return {
@@ -28,6 +28,8 @@ function buildUser(userId: string, email: string) {
     cycleReports: 1,
     lastActivityAt: new Date().toISOString(),
     subscriptionStatus: "none",
+    plan: null,
+    isInvited: false,
     checkoutAttempts: 0,
     attentionReason: null,
   };
@@ -49,7 +51,9 @@ function buildDetail(userId: string, email: string) {
   };
 }
 
-function buildResult(overrides: Partial<BroadcastResult> = {}): BroadcastResult {
+function buildResult(
+  overrides: Partial<BroadcastResult> = {},
+): BroadcastResult {
   return {
     dryRun: true,
     recipients: { users: 1, devices: 1 },
@@ -72,6 +76,9 @@ async function mockApi(
   respond: (body: Record<string, unknown>, route: Route) => Promise<void>,
 ) {
   const calls: Record<string, unknown>[] = [];
+  await page.route(`${API_URL}/admin/subscription/plans`, (route) =>
+    fulfillJson(route, []),
+  );
   await page.route(isUsersList, (route) =>
     fulfillJson(route, {
       data: USERS,
@@ -156,13 +163,17 @@ test.describe("Admin user detail — send notification", () => {
     await expect(page.getByTestId("user-notify-send")).toBeDisabled();
   });
 
-  test("Escape closes only the confirmation, not the panel", async ({ page }) => {
+  test("Escape closes only the confirmation, not the panel", async ({
+    page,
+  }) => {
     await mockApi(page, (_b, route) => fulfillJson(route, buildResult()));
     await openUser(page);
     await fillMessage(page);
     await page.getByTestId("user-notify-simulate").click();
     await page.getByTestId("user-notify-send").click();
-    await expect(page.getByTestId("notifications-confirm-dialog")).toBeVisible();
+    await expect(
+      page.getByTestId("notifications-confirm-dialog"),
+    ).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("notifications-confirm-dialog")).toBeHidden();
     await expect(page.getByTestId("user-panel")).toBeVisible();
@@ -172,10 +183,7 @@ test.describe("Admin user detail — send notification", () => {
     page,
   }) => {
     await mockApi(page, (_b, route) =>
-      fulfillJson(
-        route,
-        buildResult({ recipients: { users: 0, devices: 0 } }),
-      ),
+      fulfillJson(route, buildResult({ recipients: { users: 0, devices: 0 } })),
     );
     await openUser(page);
     await fillMessage(page);
@@ -209,7 +217,9 @@ test.describe("Admin user detail — send notification", () => {
       await openUser(page);
       await fillMessage(page);
       await page.getByTestId("user-notify-simulate").click();
-      await expect(page.getByTestId("user-notify-reach")).toContainText(expected);
+      await expect(page.getByTestId("user-notify-reach")).toContainText(
+        expected,
+      );
       await expect(page.getByTestId("user-notify-send")).toBeDisabled();
     });
   }
@@ -236,7 +246,7 @@ test.describe("Admin user detail — send notification", () => {
     await page.getByTestId("user-notify-simulate").click();
     await expect(page.getByTestId("user-notify-send")).toBeEnabled();
 
-    await page.getByTestId("user-row").nth(1).getByRole("link").click();
+    await page.getByTestId("user-row").nth(1).click();
     await expect(page).toHaveURL(/user=sub-bea/);
     await expect(page.getByTestId("user-notify")).toBeVisible();
     await expect(page.getByTestId("user-notify-body")).toHaveValue("");
@@ -256,13 +266,17 @@ test.describe("Admin user detail — send notification", () => {
       await openUser(page);
       await fillMessage(page);
       await page.getByTestId("user-notify-simulate").click();
-      await expect(page.getByTestId("user-notify-error")).toContainText(expected);
+      await expect(page.getByTestId("user-notify-error")).toContainText(
+        expected,
+      );
       await expect(page.getByTestId("user-notify-send")).toBeDisabled();
     });
   }
 
   test("404 shows the endpoint-not-deployed notice", async ({ page }) => {
-    await mockApi(page, (_b, route) => fulfillJson(route, { message: "x" }, 404));
+    await mockApi(page, (_b, route) =>
+      fulfillJson(route, { message: "x" }, 404),
+    );
     await openUser(page);
     await fillMessage(page);
     await page.getByTestId("user-notify-simulate").click();

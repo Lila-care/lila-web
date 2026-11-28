@@ -1,14 +1,13 @@
 import type {
   AccountStatus,
-  AttentionReason,
   AuthProvider,
   DashboardUserListItemDto,
   SubscriptionStatus,
   TimelineMilestoneKey,
   UserStage,
 } from "@/api/users";
-import { formatCount } from "@/Admin/dashboardFormat";
 import type { StageMarkerVariant } from "@/Admin/ledger/StageMarker";
+import type { DotTone } from "@/Admin/ledger/dotTone";
 
 // All BE enums are shown as Spanish copy — a raw enum value never reaches the UI.
 
@@ -20,9 +19,9 @@ export const USER_STAGES: UserStage[] = [
   "subscribed",
 ];
 
-// Short labels for the stage filter; rows use `describeStage` (adds "pregunta N de M").
+// Short labels for the stage filter; rows use `describeStage` (more specific).
 export const STAGE_FILTER_LABELS: Record<UserStage, string> = {
-  unconfirmed: "Sin confirmar",
+  unconfirmed: "Sin confirmar correo",
   no_onboarding: "Sin onboarding",
   onboarding_in_progress: "Onboarding en curso",
   onboarding_completed: "Onboarding completo",
@@ -38,12 +37,44 @@ export const STAGE_MARKERS: Record<UserStage, StageMarkerVariant> = {
   subscribed: "teal",
 };
 
+// What the admin reads as the user's stage: the BE stage refined by the subscription state
+// and, for accounts without onboarding, by whether they ever did anything.
 export function describeStage(user: DashboardUserListItemDto): string {
-  if (user.stage === "onboarding_in_progress" && user.onboarding) {
-    const { currentQuestionIndex, totalQuestions } = user.onboarding;
-    return `Onboarding en pregunta ${currentQuestionIndex} de ${totalQuestions}`;
+  if (user.subscriptionStatus === "past_due") return "Pago vencido";
+  switch (user.stage) {
+    case "subscribed":
+      return "Activa";
+    case "onboarding_in_progress":
+      return user.onboarding
+        ? `Onboarding en pregunta ${user.onboarding.currentQuestionIndex} de ${user.onboarding.totalQuestions}`
+        : STAGE_FILTER_LABELS.onboarding_in_progress;
+    case "no_onboarding":
+      return user.lastActivityAt
+        ? STAGE_FILTER_LABELS.no_onboarding
+        : "Sin actividad desde el registro";
+    default:
+      return STAGE_FILTER_LABELS[user.stage];
   }
-  return STAGE_FILTER_LABELS[user.stage];
+}
+
+export function stageTone(user: DashboardUserListItemDto): DotTone {
+  if (user.subscriptionStatus === "past_due") return "warning";
+  if (user.stage === "subscribed") return "success";
+  if (user.stage === "onboarding_in_progress") return "warning";
+  if (user.stage === "onboarding_completed") return "secondary";
+  return "neutral";
+}
+
+export const FREE_PLAN_LABEL = "Free";
+export const INVITED_PLAN_LABEL = "Invited (cortesía)";
+
+export function describeUserPlan(user: DashboardUserListItemDto): string {
+  if (user.isInvited) return INVITED_PLAN_LABEL;
+  return user.plan?.name ?? FREE_PLAN_LABEL;
+}
+
+export function describeUserEmail(user: DashboardUserListItemDto): string {
+  return user.email ?? "Sin email";
 }
 
 export const ACCOUNT_STATUS_LABELS: Record<AccountStatus, string> = {
@@ -71,42 +102,6 @@ export function looksLikeEmailTypo(user: DashboardUserListItemDto): boolean {
 }
 
 export const EMAIL_TYPO_HINT = "¿posible error de tipeo?";
-
-function pluralize(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
-export function describeAttentionReason(
-  user: DashboardUserListItemDto,
-  reason: AttentionReason,
-): string {
-  switch (reason) {
-    case "unconfirmed_email":
-      return looksLikeEmailTypo(user)
-        ? `Email sin confirmar · ${EMAIL_TYPO_HINT}`
-        : "Email sin confirmar";
-    case "onboarding_stalled":
-      return user.onboarding
-        ? `Onboarding detenido en la pregunta ${user.onboarding.currentQuestionIndex} de ${user.onboarding.totalQuestions}`
-        : "Onboarding detenido";
-    case "checkout_abandoned":
-      return `Abrió el pago pero no lo completó (${pluralize(user.checkoutAttempts, "intento", "intentos")})`;
-    case "past_due":
-      return "Pago vencido";
-    case "inactive_24h":
-      return "Registrada hace más de 24 h sin actividad";
-  }
-}
-
-// Marker per reason, verified against the Figma frames: unconfirmed = ring, stalled /
-// checkout = half, past due = half, 24 h inactive = ring.
-export const ATTENTION_MARKERS: Record<AttentionReason, StageMarkerVariant> = {
-  unconfirmed_email: "ring",
-  onboarding_stalled: "half",
-  checkout_abandoned: "half",
-  past_due: "half",
-  inactive_24h: "ring",
-};
 
 // "Se detuvo acá" only makes sense inside the onboarding funnel; for later milestones a missing
 // one is just "Aún no" (a user with no payment attempt didn't "stop" anywhere).
@@ -155,11 +150,6 @@ export function hasPendingOnboarding(stage: UserStage): boolean {
     stage === "no_onboarding" ||
     stage === "onboarding_in_progress"
   );
-}
-
-// "1 reporte" / "N reportes" for the stacked list line ("conv." is an abbreviation, no plural).
-export function describeCycleReports(count: number): string {
-  return `${formatCount(count)} ${count === 1 ? "reporte" : "reportes"}`;
 }
 
 // Panel meta: "Sin tiers aún" while the profile has none, else the tiers joined.

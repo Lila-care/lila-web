@@ -1,17 +1,26 @@
-import type { SortOrder, UserStage, UsersSortKey } from "@/api/users";
+import type {
+  SortOrder,
+  UsersFilterQuery,
+  UserStage,
+  UsersSortKey,
+} from "@/api/users";
 import { USER_STAGES } from "@/Admin/usersFormat";
 import { toBogotaDateInputValue } from "@/Admin/bogotaDate";
 
-// Filters of the Usuarias list live in the URL (?stage=&from=&to=&search=&sort=&order=&page=)
-// so dashboard links (funnel, KPIs) and shared links open the same filtered list.
+// Filters of the Usuarias list live in the URL
+// (?search=&plan=&stage=&activity=&sort=&order=&page=) so a shared link opens the same list.
+
+export const ACTIVITY_DAYS = [7, 30, 90] as const;
+
+export type ActivityDays = (typeof ACTIVITY_DAYS)[number];
 
 export interface UsersFilters {
   search: string;
+  // "free", "invited", a planId, or "" for any.
+  plan: string;
   stage: UserStage | "";
-  from: string;
-  to: string;
-  // KPI "Usuarias activas": from/to apply to lastActivityAt instead of createdAt.
-  activeInRange: boolean;
+  // Active in the last N Bogotá days; null = any time.
+  activity: ActivityDays | null;
   sort: UsersSortKey;
   order: SortOrder;
   page: number;
@@ -22,10 +31,9 @@ export const DEFAULT_ORDER: SortOrder = "desc";
 
 export const DEFAULT_FILTERS: UsersFilters = {
   search: "",
+  plan: "",
   stage: "",
-  from: "",
-  to: "",
-  activeInRange: false,
+  activity: null,
   sort: DEFAULT_SORT,
   order: DEFAULT_ORDER,
   page: 1,
@@ -40,22 +48,16 @@ const SORT_KEYS: UsersSortKey[] = [
   "stage",
 ];
 
-const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
-
-function parseDate(value: string | null): string {
-  return value && DATE_PATTERN.test(value) ? value : "";
-}
-
 export function parseUsersFilters(params: URLSearchParams): UsersFilters {
   const stage = params.get("stage");
   const sort = params.get("sort");
+  const activity = Number(params.get("activity"));
   const page = Number(params.get("page"));
   return {
     search: params.get("search")?.trim() ?? "",
+    plan: params.get("plan")?.trim() ?? "",
     stage: USER_STAGES.includes(stage as UserStage) ? (stage as UserStage) : "",
-    from: parseDate(params.get("from")),
-    to: parseDate(params.get("to")),
-    activeInRange: params.get("activeInRange") === "true",
+    activity: ACTIVITY_DAYS.find((days) => days === activity) ?? null,
     sort: SORT_KEYS.includes(sort as UsersSortKey)
       ? (sort as UsersSortKey)
       : DEFAULT_SORT,
@@ -68,10 +70,9 @@ export function parseUsersFilters(params: URLSearchParams): UsersFilters {
 export function filtersToParams(filters: UsersFilters): Record<string, string> {
   const entries: Record<string, string> = {};
   if (filters.search) entries.search = filters.search;
+  if (filters.plan) entries.plan = filters.plan;
   if (filters.stage) entries.stage = filters.stage;
-  if (filters.from) entries.from = filters.from;
-  if (filters.to) entries.to = filters.to;
-  if (filters.activeInRange) entries.activeInRange = "true";
+  if (filters.activity) entries.activity = String(filters.activity);
   if (filters.sort !== DEFAULT_SORT) entries.sort = filters.sort;
   if (filters.order !== DEFAULT_ORDER) entries.order = filters.order;
   if (filters.page > 1) entries.page = String(filters.page);
@@ -80,19 +81,13 @@ export function filtersToParams(filters: UsersFilters): Record<string, string> {
 
 // What "Limpiar" resets: everything that narrows the list (not the sort).
 export function hasActiveFilters(filters: UsersFilters): boolean {
-  return !!(filters.search || filters.stage || filters.from || filters.to);
+  return !!(
+    filters.search ||
+    filters.plan ||
+    filters.stage ||
+    filters.activity
+  );
 }
-
-export function buildUsersHref(partial: Partial<UsersFilters>): string {
-  const query = new URLSearchParams(
-    filtersToParams({ ...DEFAULT_FILTERS, ...partial }),
-  ).toString();
-  return query ? `/admin/users?${query}` : "/admin/users";
-}
-
-// --- Registration-date range presets (Bogotá days) ---
-
-export const RANGE_PRESET_DAYS = [7, 30, 90] as const;
 
 function bogotaDaysAgo(days: number): string {
   return toBogotaDateInputValue(
@@ -100,16 +95,20 @@ function bogotaDaysAgo(days: number): string {
   );
 }
 
-// A preset covers the last N Bogotá calendar days including today.
-export function presetRange(days: number): { from: string; to: string } {
-  return { from: bogotaDaysAgo(days - 1), to: bogotaDaysAgo(0) };
-}
-
-export function matchPreset(from: string, to: string): number | null {
-  return (
-    RANGE_PRESET_DAYS.find((days) => {
-      const range = presetRange(days);
-      return range.from === from && range.to === to;
-    }) ?? null
-  );
+// The API form of the filters (shared by the list and the CSV export). "Last N days" covers
+// N Bogotá calendar days including today.
+export function toUsersQuery(filters: UsersFilters): UsersFilterQuery {
+  const { search, plan, stage, activity, sort, order } = filters;
+  return {
+    search: search || undefined,
+    plan: plan || undefined,
+    stage: stage || undefined,
+    ...(activity && {
+      from: bogotaDaysAgo(activity - 1),
+      to: bogotaDaysAgo(0),
+      activeInRange: true,
+    }),
+    sort,
+    order,
+  };
 }

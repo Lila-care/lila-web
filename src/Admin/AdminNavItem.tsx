@@ -1,96 +1,88 @@
 import { Link } from "wouter";
-import type { LucideIcon } from "lucide-react";
 import { cn } from "@lila-care/design-system";
-
-export type AdminNavTone = "default" | "neutral";
-
-export interface AdminNavLink {
-  id: string;
-  href: string;
-  label: string;
-  // Mobile bottom tab only: 7 sections leave ~53px per tab, too narrow for a long label.
-  tabLabel?: string;
-  icon: LucideIcon;
-}
+import type { AdminNavLink } from "@/Admin/adminNav";
 
 interface AdminNavItemProps {
   link: AdminNavLink;
   active: boolean;
-  tone: AdminNavTone;
 }
 
-// Active state is a 2px mark on the edge, never a filled pill (Ledger spec). Icons are teal in
-// every state; only the label changes weight/color. Colors go on the inner icon/label, not the
-// <a>: index.css has an unlayered `a:hover { color }` that beats any utility on the link.
-function activeMarkClass(tone: AdminNavTone): string {
-  return tone === "neutral" ? "bg-surface-brand-light" : "bg-teal-500";
+// Figma exports each icon in one color per frame; painting the exact asset through a mask lets
+// one file serve both the default and the active state.
+function NavIcon({ icon: Icon }: { icon: AdminNavLink["icon"] }) {
+  if (typeof Icon !== "string") {
+    return <Icon className="size-5 shrink-0" aria-hidden="true" />;
+  }
+  // Quoted: Vite inlines small SVGs as data URIs that contain spaces and quotes.
+  const mask = `url("${Icon}") center / contain no-repeat`;
+  return (
+    <span
+      className="size-5 shrink-0 bg-current"
+      style={{ mask, WebkitMask: mask }}
+      aria-hidden="true"
+    />
+  );
 }
 
-const ICON_CLASS = "size-5 shrink-0 text-teal-500";
-
-// Rail (md) = icon over an 11/16 label; sidebar (lg) = icon beside a 14/22 label.
-function sidebarLabelClass(active: boolean): string {
-  return active
-    ? "type-caption-medium text-text-on-brand lg:type-body-md-strong"
-    : "type-caption text-surface-brand-light lg:type-body-md";
+// Colors go on the inner span, not the <a>: index.css has an unlayered `a:hover { color }`
+// that beats any utility on the link.
+function toneClass(active: boolean): string {
+  return active ? "bg-surface-brand-light text-primary" : "text-text-secondary";
 }
 
-export function AdminNavItem({ link, active, tone }: AdminNavItemProps) {
-  const Icon = link.icon;
+// Rail (md) = icon over a short label; sidebar (lg) = icon beside the full label.
+export function AdminNavItem({ link, active }: AdminNavItemProps) {
   return (
     <Link
       href={link.href}
       aria-current={active ? "page" : undefined}
-      aria-label={link.tabLabel ? link.label : undefined}
-      className="relative flex h-16 flex-col items-center justify-center gap-1 lg:h-10 lg:flex-row lg:justify-start lg:gap-3 lg:pl-6"
+      aria-label={link.label}
+      className="block rounded-md"
       data-testid={`nav-item-${link.id}`}
     >
-      {active && (
+      <span
+        className={cn(
+          "flex flex-col items-center gap-1 rounded-md py-2 lg:flex-row lg:gap-3 lg:px-3 lg:py-2.5",
+          toneClass(active),
+        )}
+      >
+        <NavIcon icon={link.icon} />
+        <span className="type-caption max-w-full truncate lg:hidden">
+          {link.shortLabel ?? link.label}
+        </span>
         <span
           className={cn(
-            "absolute inset-y-0 left-0 w-0.5",
-            activeMarkClass(tone),
+            "type-admin-body hidden min-w-0 truncate lg:inline",
+            active ? "text-primary" : "text-text-primary",
           )}
-          aria-hidden="true"
-          data-testid="nav-active-mark"
-        />
-      )}
-      <Icon className={ICON_CLASS} aria-hidden="true" />
-      <span className={sidebarLabelClass(active)}>{link.label}</span>
+        >
+          {link.label}
+        </span>
+      </span>
     </Link>
   );
 }
 
-// Mobile bottom tab (Figma 375, 75x64 per item with 5 sections): icon over label, active mark
-// on the top edge.
-export function AdminTabItem({ link, active, tone }: AdminNavItemProps) {
-  const Icon = link.icon;
+// Mobile bottom tab: icon over label.
+export function AdminTabItem({ link, active }: AdminNavItemProps) {
   return (
     <Link
       href={link.href}
       aria-current={active ? "page" : undefined}
-      className="relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1"
+      aria-label={link.label}
+      className="flex h-16 min-w-0 flex-1 py-1"
       data-testid={`tab-item-${link.id}`}
     >
-      {active && (
-        <span
-          className={cn(
-            "absolute inset-x-0 top-0 h-0.5",
-            activeMarkClass(tone),
-          )}
-          aria-hidden="true"
-        />
-      )}
-      <Icon className={ICON_CLASS} aria-hidden="true" />
       <span
         className={cn(
-          "truncate",
-          active
-            ? "type-caption-medium text-text-on-brand"
-            : "type-caption text-surface-brand-light",
+          "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-md",
+          toneClass(active),
         )}
       >
-        {link.tabLabel ?? link.label}
+        <NavIcon icon={link.icon} />
+        <span className="type-caption max-w-full truncate">
+          {link.shortLabel ?? link.label}
+        </span>
       </span>
     </Link>
   );

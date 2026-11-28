@@ -7,14 +7,11 @@ import {
   fetchUserDetails,
   fetchUsers,
 } from "@/api/users";
-import type { UsersFilters } from "@/Admin/usersFilters";
+import { toUsersQuery, type UsersFilters } from "@/Admin/usersFilters";
+import { isAbortError } from "@/Admin/useAdminResource";
 
-export const USERS_PAGE_SIZE = 20;
+export const USERS_PAGE_SIZE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
-
-function isAbort(e: unknown): boolean {
-  return e instanceof DOMException && e.name === "AbortError";
-}
 
 // Typing in the search box updates the URL on every keystroke; the request waits until the
 // admin pauses (each list call scans full tables in ms-lila).
@@ -30,7 +27,7 @@ function useDebounced<T>(value: T, delayMs: number): T {
 export function useUsers(filters: UsersFilters) {
   const { token } = useAuth();
   const search = useDebounced(filters.search, SEARCH_DEBOUNCE_MS);
-  const { stage, from, to, activeInRange, sort, order, page } = filters;
+  const { plan, stage, activity, sort, order, page } = filters;
   const [data, setData] = useState<DashboardUserListItemDto[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -43,19 +40,18 @@ export function useUsers(filters: UsersFilters) {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
+    const query = toUsersQuery({
+      search,
+      plan,
+      stage,
+      activity,
+      sort,
+      order,
+      page,
+    });
     fetchUsers(
       token,
-      {
-        page,
-        limit: USERS_PAGE_SIZE,
-        search: search || undefined,
-        stage: stage || undefined,
-        from: from || undefined,
-        to: to || undefined,
-        activeInRange,
-        sort,
-        order,
-      },
+      { ...query, page, limit: USERS_PAGE_SIZE },
       controller.signal,
     )
       .then((res) => {
@@ -64,7 +60,7 @@ export function useUsers(filters: UsersFilters) {
         setTotalPages(res.totalPages);
       })
       .catch((e) => {
-        if (isAbort(e)) return;
+        if (isAbortError(e)) return;
         setError("No pudimos cargar las usuarias.");
       })
       .finally(() => {
@@ -73,7 +69,7 @@ export function useUsers(filters: UsersFilters) {
     // A newer filter selection aborts the previous request, so a stale response can never
     // overwrite a fresher one.
     return () => controller.abort();
-  }, [token, search, stage, from, to, activeInRange, sort, order, page, reloadToken]);
+  }, [token, search, plan, stage, activity, sort, order, page, reloadToken]);
 
   const refetch = useCallback(() => setReloadToken((t) => t + 1), []);
 
@@ -103,7 +99,7 @@ export function useUserDetail(userId: string | null) {
     fetchUserDetails(token, userId, controller.signal)
       .then(setUser)
       .catch((e) => {
-        if (isAbort(e)) return;
+        if (isAbortError(e)) return;
         if (e instanceof ApiError && e.status === 404) setNotFound(true);
         else setError("No pudimos cargar la usuaria.");
       })

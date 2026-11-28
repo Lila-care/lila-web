@@ -15,6 +15,7 @@ import {
   describeMilestone,
   describeTiers,
   describeStage,
+  describeUserPlan,
   EMAIL_TYPO_HINT,
   hasPendingOnboarding,
   isStoppedHighlight,
@@ -103,7 +104,7 @@ function Summary({ user }: { user: DashboardUserDetailDto }) {
       <dl data-testid="user-panel-summary">
         <SummaryRow label="Conversaciones" value={formatCount(summary.conversations)} testId="summary-conversations" />
         <SummaryRow label="Reportes de ciclo" value={formatCount(summary.cycleReports)} testId="summary-cycle-reports" />
-        <SummaryRow label="Plan" value={summary.plan?.name ?? "Sin plan"} testId="summary-plan" />
+        <SummaryRow label="Plan" value={describeUserPlan(user)} testId="summary-plan" />
         <SummaryRow label="Suscripción" value={SUBSCRIPTION_STATUS_LABELS[summary.subscriptionStatus]} testId="summary-subscription" />
         <SummaryRow label="Último pago" value={describeLastPayment(summary)} testId="summary-last-payment" />
       </dl>

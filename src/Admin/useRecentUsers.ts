@@ -1,28 +1,21 @@
-import { useCallback, useEffect, useState } from "react";
-import { useAuth } from "@/auth/AuthContext";
-import { DashboardUserListItemDto, fetchRecentUsers } from "@/api/users";
+import { fetchUsers } from "@/api/users";
+import { useAdminResource } from "@/Admin/useAdminResource";
 
-const DEFAULT_LIMIT = 10;
+export const RECENT_USERS_LIMIT = 8;
 
-export function useRecentUsers(limit: number = DEFAULT_LIMIT) {
-  const { token } = useAuth();
-  const [data, setData] = useState<DashboardUserListItemDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+// The latest sign-ups: `/users/recent` ranks by activity too, so the paginated list is used.
+async function loadLatestSignups(token: string, signal: AbortSignal) {
+  const page = await fetchUsers(
+    token,
+    { sort: "createdAt", order: "desc", page: 1, limit: RECENT_USERS_LIMIT },
+    signal,
+  );
+  return page.data;
+}
 
-  const load = useCallback(() => {
-    if (!token) return;
-    setLoading(true);
-    setError(null);
-    fetchRecentUsers(token, limit)
-      .then(setData)
-      .catch(() => setError("No pudimos cargar las usuarias recientes."))
-      .finally(() => setLoading(false));
-  }, [token, limit]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  return { data, loading, error, refetch: load };
+export function useRecentUsers() {
+  return useAdminResource(
+    loadLatestSignups,
+    "No pudimos cargar las usuarias recientes.",
+  );
 }

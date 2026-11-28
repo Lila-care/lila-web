@@ -31,3 +31,30 @@ export function formatBogotaDayMonth(isoString: string): string {
   const date = toBogotaWallClock(isoString);
   return `${pad(date.getUTCDate())}/${pad(date.getUTCMonth() + 1)}`;
 }
+
+const SHORT_MONTHS = [
+  "ene",
+  "feb",
+  "mar",
+  "abr",
+  "may",
+  "jun",
+  "jul",
+  "ago",
+  "sep",
+  "oct",
+  "nov",
+  "dic",
+];
+
+// "23 nov 2026" — own month names: es-CO's ICU short months vary across ICU versions.
+export function formatBogotaDate(isoString: string): string {
+  const date = toBogotaWallClock(isoString);
+  return `${date.getUTCDate()} ${SHORT_MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
+}
+
+// "2026-06" → "Jun".
+export function formatMonthLabel(month: string): string {
+  const name = SHORT_MONTHS[Number(month.slice(5, 7)) - 1] ?? "";
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}

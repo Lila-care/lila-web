@@ -8,16 +8,41 @@ function pluralize(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
 
-export function formatBillingCycle(intervalDays: number | null): string {
-  return intervalDays === null
-    ? "Sin ciclo de cobro"
-    : `Cada ${intervalDays} días`;
+const MONTHLY_INTERVAL_DAYS = 30;
+
+// "$ 19.900 / mes", "$ 50.000 / 90 días", "$ 0".
+export function describePlanPrice(
+  amountInCents: number,
+  intervalDays: number | null,
+): string {
+  const price = formatCurrency(amountInCents);
+  if (amountInCents === 0 || intervalDays === null) return price;
+  return intervalDays === MONTHLY_INTERVAL_DAYS
+    ? `${price} / mes`
+    : `${price} / ${intervalDays} días`;
 }
 
-export function formatDailyLimit(maxInteractionsPerDay: number | null): string {
-  return maxInteractionsPerDay === null
-    ? "Ilimitado / día"
-    : `${maxInteractionsPerDay} mensajes / día`;
+export function describePlanBilling(
+  amountInCents: number,
+  intervalDays: number | null,
+): string {
+  if (amountInCents === 0) return "Sin cobro";
+  if (intervalDays === null) return "Sin renovación";
+  return intervalDays === MONTHLY_INTERVAL_DAYS
+    ? "Renovación automática mensual"
+    : `Renovación automática cada ${intervalDays} días`;
+}
+
+export function describeRenewalNote(plans: PlanDto[]): string {
+  const paid = plans.filter(
+    (plan) => plan.status === "active" && plan.amountInCents > 0,
+  );
+  const allMonthly =
+    paid.length > 0 &&
+    paid.every((plan) => plan.intervalDays === MONTHLY_INTERVAL_DAYS);
+  return allMonthly
+    ? "Los planes pagos se renuevan automáticamente cada mes"
+    : "Los planes pagos se renuevan según el ciclo de cada uno";
 }
 
 export function formatPlanStatus(status: PlanStatus): string {
@@ -136,13 +161,6 @@ export function formatSubscriberSource(source: SubscriberSource): string {
 
 // --- Page header counters ("3 planes · 2 activos") ---
 
-export function describePlanCount(plans: PlanDto[]): string {
-  const total = pluralize(plans.length, "plan", "planes");
-  if (plans.length === 0) return total;
-  const active = plans.filter((plan) => plan.status === "active").length;
-  return `${total} · ${pluralize(active, "activo", "activos")}`;
-}
-
 export function describeDiscountCount(discounts: DiscountDto[]): string {
   const total = pluralize(discounts.length, "descuento", "descuentos");
   if (discounts.length === 0) return total;
@@ -161,30 +179,6 @@ export function describeSubscriberCount(
 }
 
 // --- Stacked (<lg) row summaries, Figma 375 (332:2255) ---
-
-function formatPlanPrice(
-  amountInCents: number,
-  promo: PlanPromo | null,
-): string {
-  return promo
-    ? `${formatCurrency(promo.originalAmountInCents)} → ${formatCurrency(promo.finalAmountInCents)}`
-    : formatCurrency(amountInCents);
-}
-
-// "$45.000 → $36.000 · Cada 30 días" / "$0 · Sin ciclo · 5 msj/día" — unlimited plans omit
-// the limit, matching the Figma examples.
-export function summarizePlan(plan: PlanDto, promo: PlanPromo | null): string {
-  const parts = [
-    formatPlanPrice(plan.amountInCents, promo),
-    plan.intervalDays === null
-      ? "Sin ciclo"
-      : formatBillingCycle(plan.intervalDays),
-  ];
-  if (plan.maxInteractionsPerDay !== null) {
-    parts.push(`${plan.maxInteractionsPerDay} msj/día`);
-  }
-  return parts.join(" · ");
-}
 
 export function summarizeDiscount(discount: DiscountDto): string {
   return [
