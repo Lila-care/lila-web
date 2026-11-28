@@ -1,534 +1,432 @@
-import { test, expect, type Page, type Route } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+import {
+  API_URL,
+  BASE_URL,
+  PREMIUM,
+  buildStats,
+  buildUser,
+  expectNoHorizontalOverflow,
+  fulfillJson,
+  isUsersList,
+  isStats,
+  isUserDetail,
+  mockAdminApi,
+  seedAdmin,
+  usersPage,
+} from "./support/adminMocks";
+import { REVIEWER_ROLES } from "./support/learnMocks";
 
-const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:5173";
-const API_URL = process.env.VITE_API_URL ?? "http://localhost:6100";
-
-async function fulfillJson(route: Route, body: unknown, status = 200) {
-  await route.fulfill({
-    status,
-    contentType: "application/json",
-    body: JSON.stringify(body),
-  });
+async function openResumen(page: Page) {
+  await page.goto(`${BASE_URL}/admin/dashboard`);
 }
 
-function fakeIdToken(): string {
-  const header = { alg: "none", typ: "JWT" };
-  const payload = {
-    sub: "admin-e2e",
-    exp: Math.floor(Date.now() / 1000) + 3600,
-    email: "admin@lila.app",
-  };
-  const encode = (obj: unknown) =>
-    Buffer.from(JSON.stringify(obj)).toString("base64url");
-  return `${encode(header)}.${encode(payload)}.fakesignature`;
-}
-
-async function seedAuthToken(page: Page) {
-  await page.goto(BASE_URL);
-  await page.evaluate(
-    (t) => localStorage.setItem("lila_id_token", t),
-    fakeIdToken(),
-  );
-}
-
-// KAN-43: `RecentUsersSection` fetches this endpoint unconditionally whenever the dashboard
-// renders its success state — tests in this file that only care about the KPI row/nav still
-// need it mocked, otherwise the unmocked request hits the real `VITE_API_URL`, gets a 401,
-// and `authFetch` force-logs-out the fake token (redirect to `/admin`), failing unrelated
-// assertions below. Covered for real (data/empty/error) in `admin-dashboard-kan43.spec.ts`.
-async function mockRecentUsersEmpty(page: Page) {
-  await page.route(`${API_URL}/admin/dashboard/users/recent*`, (route) =>
-    fulfillJson(route, []),
-  );
-  // Dashboard v3: `AttentionSection` also fetches on every render of the success state.
-  await page.route(`${API_URL}/admin/dashboard/users/attention*`, (route) =>
-    fulfillJson(route, []),
-  );
-}
-
-function byDay(counts: number[], startDay = 1) {
-  return counts.map((count, i) => ({
-    date: `2026-08-${String(startDay + i).padStart(2, "0")}`,
-    count,
-  }));
-}
-
-function buildStats(
-  days: number,
-  overrides: Partial<Record<string, unknown>> = {},
-) {
-  return {
-    range: { days, from: "2026-08-01", to: "2026-08-03" },
-    newUsers: { total: 12, byDay: byDay([2, 5, 5]) },
-    activeUsers: { total: 40 },
-    cycleReports: { total: 18, byDay: byDay([6, 6, 6]) },
-    conversations: { total: 30, byDay: byDay([10, 8, 12]) },
-    retention: { newUsersInRange: 12, returned: 6, rate: 0.5, unconfirmedCount: 0 },
-    // Dashboard v3: `FunnelSection` reads `funnel` whenever stats load.
-    funnel: {
-      registered: 12,
-      confirmed: 10,
-      onboardingStarted: 8,
-      onboardingCompleted: 6,
-      firstCycleReport: 4,
-      firstConversation: 3,
-      activeSubscription: 1,
-    },
-    // KAN-43: `DashboardStatsDto` now requires these two fields — the sections that read
-    // them (`RevenueSection`/`TierSection`) are covered by
-    // `e2e/admin-dashboard-kan43.spec.ts`, so this fixture just needs valid shapes to avoid
-    // crashing the page for tests in *this* file that don't care about revenue/tier.
-    subscriptions: {
-      totalSubscribers: 0,
-      byStatus: { active: 0, past_due: 0, canceled: 0 },
-      byPlan: [],
-      mrrInCents: 0,
-    },
-    profileTiers: { bienestar: 0, clinico: 0 },
-    ...overrides,
-  };
-}
-
-const EMPTY_STATS = buildStats(30, {
-  newUsers: { total: 0, byDay: byDay([0, 0, 0]) },
-  activeUsers: { total: 0 },
-  cycleReports: { total: 0, byDay: byDay([0, 0, 0]) },
-  conversations: { total: 0, byDay: byDay([0, 0, 0]) },
-  retention: { newUsersInRange: 0, returned: 0, rate: 0, unconfirmedCount: 0 },
-  funnel: {
-    registered: 0,
-    confirmed: 0,
-    onboardingStarted: 0,
-    onboardingCompleted: 0,
-    firstCycleReport: 0,
-    firstConversation: 0,
-    activeSubscription: 0,
-  },
-});
-
-test.describe("Admin Dashboard — stats (Ledger v2)", () => {
-  test("happy path — ledger de Actividad con totales, detalle y sparklines", async ({
+test.describe("Admin Resumen — indicadores", () => {
+  test("happy path — tres indicadores con variación contra el periodo anterior", async ({
     page,
   }) => {
-    await seedAuthToken(page);
-    await page.route(`${API_URL}/admin/dashboard/stats*`, (route) =>
-      fulfillJson(route, buildStats(30)),
-    );
-    await mockRecentUsersEmpty(page);
+    await seedAdmin(page);
+    await mockAdminApi(page);
+    await openResumen(page);
 
-    await page.goto(`${BASE_URL}/admin/dashboard`);
-
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("12");
-    await expect(page.getByTestId("kpi-row-active-users-total")).toHaveText(
-      "40",
+    await expect(page.getByRole("heading", { name: "Resumen" })).toBeVisible();
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("128");
+    await expect(page.getByTestId("kpi-new-users-delta")).toContainText(
+      /▲\s28\s%/,
     );
-    await expect(page.getByTestId("kpi-row-retention-total")).toHaveText(
-      /50\s%/,
+    await expect(page.getByTestId("kpi-new-users-delta")).toContainText(
+      "vs. 30 días anteriores",
     );
-    await expect(page.getByTestId("kpi-row-conversations-total")).toHaveText(
-      "30",
+    await expect(page.getByTestId("kpi-active-users-value")).toHaveText("342");
+    await expect(page.getByTestId("kpi-active-users-delta")).toContainText(
+      /▼\s5\s%/,
     );
-    await expect(page.getByTestId("kpi-row-cycle-reports-total")).toHaveText(
-      "18",
+    await expect(page.getByTestId("kpi-retention")).toContainText(
+      "Retención a 30 días",
     );
-
-    // Detalle calculado de byDay (pico) y de retention (returned / newUsersInRange).
-    await expect(page.getByTestId("kpi-row-new-users")).toContainText(
-      "Pico: 5 el 2 ago",
+    await expect(page.getByTestId("kpi-retention-value")).toHaveText(/68\s%/);
+    await expect(page.getByTestId("kpi-retention-delta")).toContainText(
+      /▲\s3\spts/,
     );
-    await expect(page.getByTestId("kpi-row-retention")).toContainText(
-      "6 de 12 nuevas volvieron",
-    );
-    await expect(page.getByTestId("kpi-row-active-users")).toContainText(
-      "Escribieron o registraron ciclo",
-    );
-
-    // Sparkline solo en las 3 series con byDay; activas/retención muestran "—".
+    // Subir es verde y bajar es rojo.
     await expect(
-      page.getByTestId("activity-section").getByTestId("sparkline"),
-    ).toHaveCount(3);
+      page.getByTestId("kpi-new-users-delta").getByText("28", { exact: false }),
+    ).toHaveCSS("color", "rgb(34, 197, 94)");
     await expect(
-      page.getByTestId("kpi-row-active-users").getByTestId("missing-value"),
-    ).toBeVisible();
-
-    // Sin flechas de comparación: el BE no trae periodo anterior.
-    await expect(page.getByTestId("activity-section")).not.toContainText("▲");
-    await expect(page.getByTestId("activity-section")).not.toContainText("▼");
+      page
+        .getByTestId("kpi-active-users-delta")
+        .getByText("5", { exact: false }),
+    ).toHaveCSS("color", "rgb(251, 54, 64)");
   });
 
-  test("estado vacío — sin actividad en absoluto", async ({ page }) => {
-    await seedAuthToken(page);
-    await page.route(`${API_URL}/admin/dashboard/stats*`, (route) =>
-      fulfillJson(route, EMPTY_STATS),
-    );
-    await mockRecentUsersEmpty(page);
-
-    await page.goto(`${BASE_URL}/admin/dashboard`);
-
-    await expect(page.getByTestId("activity-empty")).toBeVisible();
-    await expect(page.getByTestId("kpi-row-new-users")).toContainText(
-      "Sin actividad en el periodo",
-    );
-    // Retención sin cohorte = valor ausente ("—"), nunca un "0 %" engañoso.
-    await expect(
-      page.getByTestId("kpi-row-retention-total").getByTestId("missing-value"),
-    ).toBeVisible();
-    await expect(page.getByTestId("revenue-section")).toContainText(
-      "Todavía no hay suscripciones.",
-    );
-    await expect(page.getByTestId("breakdown-tier-empty")).toBeVisible();
-    await expect(page.getByTestId("recent-users-empty")).toBeVisible();
-  });
-
-  test("actividad en 0 pero subscriptions/profileTiers con datos — ingresos y tier se renderizan igual", async ({
+  test("sin base en el periodo anterior muestra '—' y sin cohorte no inventa 0 %", async ({
     page,
   }) => {
-    await seedAuthToken(page);
-    await page.route(`${API_URL}/admin/dashboard/stats*`, (route) =>
+    await seedAdmin(page);
+    await mockAdminApi(page);
+    await page.route(isStats, (route) =>
       fulfillJson(
         route,
-        buildStats(30, {
-          newUsers: { total: 0, byDay: byDay([0, 0, 0]) },
-          activeUsers: { total: 0 },
-          cycleReports: { total: 0, byDay: byDay([0, 0, 0]) },
-          conversations: { total: 0, byDay: byDay([0, 0, 0]) },
-          retention: { newUsersInRange: 0, returned: 0, rate: 0, unconfirmedCount: 0 },
-          subscriptions: {
-            totalSubscribers: 84,
-            byStatus: { active: 70, past_due: 9, canceled: 5 },
-            byPlan: [
-              { planId: "plan-monthly", planName: "Mensual", count: 84 },
-            ],
-            mrrInCents: 4_200_000,
+        buildStats({
+          previous: { newUsers: 0, activeUsers: 0, retentionRate: null },
+          retention: {
+            newUsersInRange: 0,
+            returned: 0,
+            rate: 0,
+            unconfirmedCount: 0,
           },
-          profileTiers: { bienestar: 61, clinico: 23 },
         }),
       ),
     );
-    await mockRecentUsersEmpty(page);
+    await openResumen(page);
 
-    await page.goto(`${BASE_URL}/admin/dashboard`);
-
-    await expect(page.getByTestId("activity-empty")).toBeVisible();
-    // Ingresos y tier son conteos globales — no se esconden porque el rango no tuvo actividad.
-    await expect(page.getByTestId("revenue-section")).toContainText(
-      "84 suscriptoras",
-    );
-    await expect(page.getByTestId("breakdown-tier-bienestar")).toContainText(
-      "61",
-    );
+    for (const id of ["new-users", "active-users", "retention"]) {
+      const delta = page.getByTestId(`kpi-${id}-delta`);
+      await expect(delta).toContainText("—");
+      await expect(delta).not.toContainText(/[▲▼]/);
+    }
+    await expect(page.getByTestId("kpi-retention-value")).toHaveText("—");
   });
 
-  test("estado de error — mensaje + Reintentar, nav en tono neutral, y reintentar recupera", async ({
+  test("cambio de rango — pide days=7, avisa que actualiza y anuncia el resultado", async ({
     page,
   }) => {
-    await seedAuthToken(page);
-    let shouldFail = true;
-    await page.route(`${API_URL}/admin/dashboard/stats*`, (route) => {
-      if (shouldFail) {
-        return fulfillJson(route, { message: "Internal error" }, 500);
-      }
-      return fulfillJson(route, buildStats(30));
+    await seedAdmin(page);
+    await mockAdminApi(page);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
     });
-    await mockRecentUsersEmpty(page);
-
-    await page.goto(`${BASE_URL}/admin/dashboard`);
-    await expect(page.getByTestId("dashboard-error")).toBeVisible();
-    await expect(page.getByTestId("dashboard-error")).toContainText(
-      "No pudimos cargar el dashboard.",
-    );
-    await expect(page.getByTestId("nav-active-mark")).toHaveClass(
-      /bg-surface-brand-light/,
-    );
-
-    shouldFail = false;
-    await page.getByRole("button", { name: "Reintentar" }).click();
-
-    await expect(page.getByTestId("dashboard-error")).toHaveCount(0);
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("12");
-    await expect(page.getByTestId("nav-active-mark")).toHaveClass(
-      /bg-teal-500/,
-    );
-  });
-
-  test("cambio de rango — 'Actualizando…' sin bajar opacidad, datos nuevos y anuncio", async ({
-    page,
-  }) => {
-    await seedAuthToken(page);
-    let releaseRefetch: () => void = () => {};
-    const refetchGate = new Promise<void>((resolve) => {
-      releaseRefetch = resolve;
-    });
-    await page.route(`${API_URL}/admin/dashboard/stats*`, async (route) => {
-      const url = new URL(route.request().url());
-      const days = Number(url.searchParams.get("days") ?? "30");
-      if (days === 7) await refetchGate;
+    await page.route(isStats, async (route) => {
+      const days = Number(
+        new URL(route.request().url()).searchParams.get("days"),
+      );
+      if (days === 7) await gate;
       return fulfillJson(
         route,
-        buildStats(days, {
-          newUsers: { total: days, byDay: byDay([1, 1, days - 2]) },
+        buildStats({
+          range: { days, from: "2026-11-01", to: "2026-11-28" },
+          newUsers: { total: days, byDay: [] },
         }),
       );
     });
-    await mockRecentUsersEmpty(page);
-
-    await page.goto(`${BASE_URL}/admin/dashboard`);
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("30");
-
-    await page.getByTestId("range-selector").click();
-    await page.getByRole("option", { name: "7 días" }).click();
-
-    await expect(page.getByTestId("range-selector-loading")).toHaveText(
-      "Actualizando…",
+    await openResumen(page);
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("30");
+    await expect(page.getByTestId("range-30")).toHaveAttribute(
+      "aria-pressed",
+      "true",
     );
-    await expect(page.getByTestId("dashboard-content")).toHaveCSS(
-      "opacity",
-      "1",
+
+    await page.getByTestId("range-7").click();
+
+    await expect(page.getByTestId("range-loading")).toHaveText("Actualizando…");
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("30");
+    release();
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("7");
+    await expect(page.getByTestId("kpi-new-users-delta")).toContainText(
+      "vs. 7 días anteriores",
     );
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("30");
-
-    releaseRefetch();
-
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("7");
-    await expect(page.getByTestId("range-selector-loading")).toHaveCount(0);
     await expect(page.getByTestId("dashboard-live-region")).toHaveText(
       "Mostrando datos de los últimos 7 días.",
     );
   });
+
+  test("cargando y luego error con reintento", async ({ page }) => {
+    await seedAdmin(page);
+    await mockAdminApi(page);
+    let fail = true;
+    await page.route(isStats, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return fail
+        ? fulfillJson(route, { message: "boom" }, 500)
+        : fulfillJson(route, buildStats());
+    });
+    await openResumen(page);
+
+    await expect(page.getByTestId("dashboard-loading")).toBeVisible();
+    await expect(page.getByTestId("dashboard-error")).toContainText(
+      "No pudimos cargar el resumen.",
+    );
+    fail = false;
+    await page
+      .getByTestId("dashboard-error")
+      .getByRole("button", { name: "Reintentar" })
+      .click();
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("128");
+    // Funnel, atención, actividad y perfiles ya no están en el Resumen.
+    for (const gone of [
+      "funnel-section",
+      "attention-section",
+      "activity-section",
+      "tier-section",
+    ]) {
+      await expect(page.getByTestId(gone)).toHaveCount(0);
+    }
+  });
 });
 
-async function mockAdminPagesApis(page: Page) {
-  await page.route(`${API_URL}/admin/dashboard/stats*`, (route) =>
-    fulfillJson(route, buildStats(30)),
-  );
-  await page.route(`${API_URL}/admin/dashboard/users*`, (route) =>
-    fulfillJson(route, {
-      data: [],
-      total: 0,
-      page: 1,
-      limit: 20,
-      totalPages: 0,
-    }),
-  );
-  await page.route(`${API_URL}/lila/forms`, (route) => fulfillJson(route, []));
-  await page.route(`${API_URL}/admin/subscription/stats`, (route) =>
-    fulfillJson(route, {
-      totalSubscribers: 0,
-      byStatus: { active: 0, past_due: 0, canceled: 0 },
-      byPlan: [],
-      mrrInCents: 0,
-    }),
-  );
-  await page.route(`${API_URL}/admin/subscription/subscribers*`, (route) =>
-    fulfillJson(route, { items: [], nextCursor: null }),
-  );
-  await page.route(`${API_URL}/lila/plans`, (route) => fulfillJson(route, []));
-  // Registered last so it wins over the broader `/admin/dashboard/users*` mock above.
-  await mockRecentUsersEmpty(page);
-}
-
-test.describe("Admin layout — sidebar / rail / tab bar", () => {
-  test("sidebar 1280 — navega entre las 4 secciones y marca la activa", async ({
+test.describe("Admin Resumen — usuarias recientes", () => {
+  test("pide las 8 últimas registradas y la fila abre la ficha", async ({
     page,
   }) => {
-    await seedAuthToken(page);
-    await mockAdminPagesApis(page);
+    await seedAdmin(page);
+    await mockAdminApi(page);
+    const recent = [
+      buildUser({
+        userId: "u0",
+        email: "premium@example.com",
+        subscriptionStatus: "active",
+        plan: PREMIUM,
+      }),
+      buildUser({
+        userId: "u1",
+        email: "cortesia@example.com",
+        subscriptionStatus: "active",
+        plan: PREMIUM,
+        isInvited: true,
+      }),
+      buildUser({ userId: "u2", email: undefined, lastActivityAt: null }),
+      ...Array.from({ length: 5 }, (_, i) =>
+        buildUser({ userId: `x${i}`, email: `x${i}@example.com` }),
+      ),
+    ];
+    const queries: Record<string, string>[] = [];
+    await page.route(isUsersList, (route) => {
+      const { searchParams } = new URL(route.request().url());
+      queries.push(Object.fromEntries(searchParams));
+      return fulfillJson(route, usersPage(recent, 1166));
+    });
+    await page.route(isUserDetail, (route) =>
+      fulfillJson(route, {
+        ...recent[1],
+        tiers: [],
+        timeline: [],
+        stoppedAt: null,
+        summary: {
+          conversations: 0,
+          cycleReports: 0,
+          plan: PREMIUM,
+          subscriptionStatus: "active",
+          lastPayment: null,
+        },
+      }),
+    );
+    await openResumen(page);
 
-    await page.goto(`${BASE_URL}/admin/dashboard`);
-    await expect(page.getByTestId("dashboard-page")).toBeVisible();
-    await expect(page.getByTestId("admin-sidebar")).toBeVisible();
-    await expect(page.getByTestId("admin-tab-bar")).toBeHidden();
+    const rows = page.getByTestId("recent-user-row");
+    await expect(rows).toHaveCount(8);
+    expect(queries[0]).toEqual({
+      sort: "createdAt",
+      order: "desc",
+      limit: "8",
+      page: "1",
+    });
+    await expect(rows.nth(0)).toContainText("Premium");
+    await expect(rows.nth(0)).toContainText("hace 3 h");
+    await expect(rows.nth(1)).toContainText("Invited (cortesía)");
+    await expect(rows.nth(2)).toContainText("Sin email");
+    await expect(rows.nth(2)).toContainText("Free");
+    await expect(rows.nth(2)).toContainText("—");
+
+    await rows.nth(1).click();
+    await expect(page).toHaveURL(/\/admin\/dashboard\?user=u1/);
+    // La ficha usa la misma etiqueta de plan que la fila.
+    await expect(page.getByTestId("user-detail-plan")).toHaveText(
+      "Invited (cortesía)",
+    );
+    await page.getByTestId("user-detail-back").click();
+    await expect(page.getByTestId("user-detail")).toHaveCount(0);
+    await expect(rows.nth(1)).toBeFocused();
+  });
+
+  test("vacío, error con reintento y 'Ver todas las usuarias'", async ({
+    page,
+  }) => {
+    await seedAdmin(page);
+    await mockAdminApi(page);
+    let fail = true;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(isUsersList, async (route) => {
+      await gate;
+      return fail
+        ? fulfillJson(route, { message: "boom" }, 500)
+        : fulfillJson(route, usersPage([]));
+    });
+    await openResumen(page);
+
+    await expect(page.getByTestId("recent-users-loading")).toBeVisible();
+    release();
+    await expect(page.getByTestId("recent-users-error")).toContainText(
+      "No pudimos cargar las usuarias recientes.",
+    );
+    fail = false;
+    await page
+      .getByTestId("recent-users-error")
+      .getByRole("button", { name: "Reintentar" })
+      .click();
+    await expect(page.getByTestId("recent-users-empty")).toHaveText(
+      "Todavía no hay usuarias registradas.",
+    );
+
+    await page.getByTestId("recent-users-view-all").click();
+    await expect(page).toHaveURL(/\/admin\/users$/);
+  });
+});
+
+test.describe("Admin layout — sidebar, rail y tab bar", () => {
+  test("sidebar 1440 — grupos, sección activa y chip con la sesión real", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seedAdmin(page, { name: "Andrea Ruiz" });
+    await mockAdminApi(page);
+    await openResumen(page);
+
+    const sidebar = page.getByTestId("admin-sidebar");
+    expect((await sidebar.boundingBox())?.width).toBe(248);
+    for (const group of ["Usuarias", "Contenido", "Negocio"]) {
+      await expect(sidebar.locator("p", { hasText: group })).toBeVisible();
+    }
+    await expect(sidebar.getByRole("link")).toHaveCount(7);
+    await expect(sidebar).not.toContainText("Configuración");
+    await expect(sidebar).not.toContainText("Conversaciones");
+    await expect(page.getByTestId("admin-user-chip")).toContainText(
+      "Andrea Ruiz",
+    );
+    await expect(page.getByTestId("admin-user-chip")).toContainText("AR");
+    await expect(page.getByTestId("admin-user-chip")).toContainText(
+      "Administradora",
+    );
+
     await expect(page.getByTestId("nav-item-dashboard")).toHaveAttribute(
       "aria-current",
       "page",
     );
-
-    await page.getByRole("link", { name: "Usuarias", exact: true }).click();
+    await sidebar.getByRole("link", { name: "Usuarias" }).click();
     await expect(page.getByTestId("users-page")).toBeVisible();
     await expect(page.getByTestId("nav-item-users")).toHaveAttribute(
       "aria-current",
       "page",
     );
-
-    await page.getByRole("link", { name: "Reportes" }).click();
+    await sidebar.getByRole("link", { name: "Planes y pagos" }).click();
+    await expect(page.getByTestId("plans-page")).toBeVisible();
+    await sidebar.getByRole("link", { name: "Reportes" }).click();
     await expect(page.getByTestId("reports-page")).toBeVisible();
-
-    await page.getByRole("link", { name: "Formularios" }).click();
-    await expect(page.getByTestId("forms-page")).toBeVisible();
-
-    await page.getByRole("link", { name: "Dashboard" }).click();
+    await sidebar.getByRole("link", { name: "Resumen" }).click();
     await expect(page.getByTestId("dashboard-page")).toBeVisible();
-    await expect(page.getByTestId("logout-button")).toBeVisible();
+  });
 
-    // Wordmark "Lila Admin" en una sola línea (no apilado).
-    const lila = await page
-      .getByTestId("admin-sidebar")
-      .getByText("Lila", { exact: true })
-      .boundingBox();
-    const admin = await page
-      .getByTestId("admin-sidebar")
-      .getByText("Admin", { exact: true })
-      .boundingBox();
-    expect(lila && admin).toBeTruthy();
-    if (lila && admin) {
-      expect(admin.x).toBeGreaterThan(lila.x + lila.width);
-      expect(admin.y).toBeLessThan(lila.y + lila.height);
-    }
+  test("sin nombre en el token el chip usa el correo; logout vuelve a /admin", async ({
+    page,
+  }) => {
+    await seedAdmin(page);
+    await mockAdminApi(page);
+    await page.route(`${API_URL}/auth/logout`, (route) =>
+      fulfillJson(route, {}),
+    );
+    await openResumen(page);
 
-    // Íconos del nav en teal-500 tanto activos como inactivos.
-    for (const id of ["dashboard", "users"]) {
-      await expect(
-        page.getByTestId(`nav-item-${id}`).locator("svg"),
-      ).toHaveCSS("color", "rgb(19, 196, 163)");
-    }
+    await expect(page.getByTestId("admin-user-chip")).toContainText(
+      "andrea.ruiz@lila.app",
+    );
+    await page.getByTestId("logout-button").click();
+    await expect(page).toHaveURL(/\/admin$/);
+  });
 
-    // RangeSelector con radio 8px (radius-sm de Figma).
-    await expect(page.getByTestId("range-selector")).toHaveCSS(
-      "border-radius",
-      "8px",
+  test("la revisora médica solo ve Contenido", async ({ page }) => {
+    await seedAdmin(page, { "cognito:groups": REVIEWER_ROLES });
+    await page.route(`${API_URL}/admin/learn/**`, (route) =>
+      fulfillJson(route, []),
+    );
+    await page.goto(`${BASE_URL}/admin/content`);
+
+    const sidebar = page.getByTestId("admin-sidebar");
+    await expect(sidebar.getByRole("link")).toHaveCount(1);
+    await expect(
+      sidebar.getByRole("link", { name: "Artículos de Aprende" }),
+    ).toBeVisible();
+    await expect(sidebar.locator("p", { hasText: "Negocio" })).toHaveCount(0);
+    await expect(page.getByTestId("admin-user-chip")).toContainText(
+      "Revisora médica",
     );
   });
 
-  test("rail 768 — 80px, ícono con label debajo, alto completo y Actividad apilada", async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 768, height: 1024 });
-    await seedAuthToken(page);
-    await mockAdminPagesApis(page);
+  test("rail 768 — 80px con ícono y label, alto completo", async ({ page }) => {
+    await page.setViewportSize({ width: 768, height: 600 });
+    await seedAdmin(page);
+    await mockAdminApi(page);
+    await openResumen(page);
 
-    await page.goto(`${BASE_URL}/admin/dashboard`);
-    await expect(page.getByTestId("dashboard-content")).toBeVisible();
+    await expect(page.getByTestId("kpi-strip")).toBeVisible();
     const sidebar = page.getByTestId("admin-sidebar");
-    await expect(sidebar).toBeVisible();
     const box = await sidebar.boundingBox();
     expect(box?.width).toBe(80);
-    await expect(page.getByTestId("admin-tab-bar")).toBeHidden();
-
-    // Label visible debajo del ícono.
-    const usersItem = page.getByTestId("nav-item-users");
-    await expect(usersItem.getByText("Usuarias")).toBeVisible();
-    const icon = await usersItem.locator("svg").boundingBox();
-    const label = await usersItem.getByText("Usuarias").boundingBox();
-    expect(icon && label).toBeTruthy();
-    if (icon && label) expect(label.y).toBeGreaterThan(icon.y + icon.height - 1);
-    await expect(page.getByTestId("logout-button")).toContainText("Salir");
-
-    // El fondo del rail cubre todo el alto del documento aunque el contenido sea largo.
     const pageHeight = await page.evaluate(
       () => document.documentElement.scrollHeight,
     );
-    expect(pageHeight).toBeGreaterThan(1024);
     expect(box?.height).toBeGreaterThanOrEqual(pageHeight - 1);
-
-    // Actividad apilada: sin header de columnas, detalle completo debajo del label.
     await expect(
-      page.getByTestId("activity-section").getByText("Indicador"),
-    ).toBeHidden();
-    const row = page.getByTestId("kpi-row-active-users");
-    const rowLabel = await row.getByText("Usuarias activas").boundingBox();
-    const detail = row.getByText("Escribieron o registraron ciclo");
-    await expect(detail).toBeVisible();
-    const detailBox = await detail.boundingBox();
-    if (rowLabel && detailBox) expect(detailBox.y).toBeGreaterThan(rowLabel.y);
-
-    // Perfiles por tier no ocupa todo el ancho (~316px).
-    const tier = await page.getByTestId("tier-section").boundingBox();
-    expect(tier?.width).toBeLessThanOrEqual(316 + 1);
+      page.getByTestId("nav-item-users").getByText("Usuarias").first(),
+    ).toBeVisible();
+    await expect(page.getByTestId("logout-button")).toBeVisible();
+    await expect(page.getByTestId("admin-tab-bar")).toBeHidden();
+    await expectNoHorizontalOverflow(page, 768);
   });
 
-  test("tab bar 375 — reemplaza al sidebar, navega y no hay overflow horizontal", async ({
+  test("375 — tab bar, logout al final y sin overflow horizontal", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
-    await seedAuthToken(page);
-    await mockAdminPagesApis(page);
+    await seedAdmin(page);
+    await mockAdminApi(page);
+    await page.route(isUsersList, (route) =>
+      fulfillJson(
+        route,
+        usersPage([
+          buildUser({
+            email: "una-direccion-de-correo-muy-larga-para-probar@example.com",
+          }),
+        ]),
+      ),
+    );
+    await openResumen(page);
 
-    await page.goto(`${BASE_URL}/admin/dashboard`);
-    await expect(page.getByTestId("dashboard-content")).toBeVisible();
+    await expect(page.getByTestId("recent-user-row")).toHaveCount(1);
     await expect(page.getByTestId("admin-sidebar")).toBeHidden();
     await expect(page.getByTestId("admin-tab-bar")).toBeVisible();
-    // Sin top bar: el logout es un link de texto al final del contenido.
-    await expect(page.getByTestId("logout-button-mobile")).toHaveText(
-      "Cerrar sesión",
-    );
-    const header = await page.getByRole("heading", { name: "Dashboard" }).boundingBox();
-    expect(header?.y).toBeLessThan(80);
-
-    // La tab bar no tapa el final del contenido.
     await page.getByTestId("logout-button-mobile").scrollIntoViewIfNeeded();
-    const logoutBox = await page.getByTestId("logout-button-mobile").boundingBox();
-    const tabBarBox = await page.getByTestId("admin-tab-bar").boundingBox();
-    expect(logoutBox && tabBarBox).toBeTruthy();
-    if (logoutBox && tabBarBox) {
-      expect(logoutBox.y + logoutBox.height).toBeLessThanOrEqual(tabBarBox.y);
+    const logout = await page.getByTestId("logout-button-mobile").boundingBox();
+    const tabBar = await page.getByTestId("admin-tab-bar").boundingBox();
+    expect(logout && tabBar).toBeTruthy();
+    if (logout && tabBar) {
+      expect(logout.y + logout.height).toBeLessThanOrEqual(tabBar.y);
     }
-
-    const scrollWidth = await page.evaluate(
-      () => document.documentElement.scrollWidth,
-    );
-    expect(scrollWidth).toBeLessThanOrEqual(375);
+    await expectNoHorizontalOverflow(page, 375);
 
     await page.getByTestId("tab-item-users").click();
     await expect(page.getByTestId("users-page")).toBeVisible();
-    await expect(page.getByTestId("tab-item-users")).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-  });
-});
-
-test.describe("Admin Users", () => {
-  test("estado vacío — sin usuarias todavía", async ({ page }) => {
-    await seedAuthToken(page);
-    await page.route(`${API_URL}/admin/dashboard/users*`, (route) =>
-      fulfillJson(route, {
-        data: [],
-        total: 0,
-        page: 1,
-        limit: 20,
-        totalPages: 0,
-      }),
-    );
-
-    await page.goto(`${BASE_URL}/admin/users`);
-
-    await expect(page.getByTestId("users-empty")).toBeVisible();
-  });
-
-  test("estado de error — muestra mensaje si la API falla", async ({
-    page,
-  }) => {
-    await seedAuthToken(page);
-    await page.route(`${API_URL}/admin/dashboard/users*`, (route) =>
-      fulfillJson(route, { message: "Internal error" }, 500),
-    );
-
-    await page.goto(`${BASE_URL}/admin/users`);
-
-    await expect(page.getByTestId("users-error")).toBeVisible();
+    await expectNoHorizontalOverflow(page, 375);
   });
 });
 
 test.describe("Admin Reports", () => {
   test("happy path — tabla de desglose diario", async ({ page }) => {
-    await seedAuthToken(page);
-    await page.route(`${API_URL}/admin/dashboard/stats*`, (route) =>
-      fulfillJson(route, buildStats(30)),
-    );
-
+    await seedAdmin(page);
+    await mockAdminApi(page);
     await page.goto(`${BASE_URL}/admin/reports`);
 
-    await expect(page.getByTestId("report-row")).toHaveCount(3);
+    await expect(page.getByTestId("report-row")).toHaveCount(1);
   });
 
   test("estado de error — muestra mensaje si la API falla", async ({
     page,
   }) => {
-    await seedAuthToken(page);
-    await page.route(`${API_URL}/admin/dashboard/stats*`, (route) =>
+    await seedAdmin(page);
+    await page.route(isStats, (route) =>
       fulfillJson(route, { message: "Internal error" }, 500),
     );
-
     await page.goto(`${BASE_URL}/admin/reports`);
 
     await expect(page.getByTestId("reports-error")).toBeVisible();

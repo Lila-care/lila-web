@@ -1,43 +1,50 @@
-import { Search } from "lucide-react";
-import { SelectFilter, type SelectFilterOption } from "@/Admin/ledger/SelectFilter";
-import { USER_STAGES, STAGE_FILTER_LABELS } from "@/Admin/usersFormat";
+import { SelectFilter } from "@/Admin/ledger/SelectFilter";
+import { TextButton } from "@/Admin/ledger/LedgerButton";
 import {
+  FREE_PLAN_LABEL,
+  INVITED_PLAN_LABEL,
+  STAGE_FILTER_LABELS,
+  USER_STAGES,
+} from "@/Admin/usersFormat";
+import {
+  ACTIVITY_DAYS,
   hasActiveFilters,
-  matchPreset,
-  presetRange,
-  RANGE_PRESET_DAYS,
   type UsersFilters,
 } from "@/Admin/usersFilters";
+import { usePlanOptions } from "@/Admin/usePlanOptions";
 import type { UserStage } from "@/api/users";
+import searchIcon from "@/assets/backoffice/search.svg";
 
+// Radix Select rejects "" as an item value.
 const ALL = "all";
-const CUSTOM = "custom";
 
-const STAGE_OPTIONS: SelectFilterOption[] = [
-  { value: ALL, label: "Todas las etapas" },
+const STAGE_OPTIONS = [
+  { value: ALL, label: "Todas" },
   ...USER_STAGES.map((stage) => ({
     value: stage,
     label: STAGE_FILTER_LABELS[stage],
   })),
 ];
 
-function rangeOptions(hasCustomRange: boolean): SelectFilterOption[] {
+const ACTIVITY_OPTIONS = [
+  { value: ALL, label: "Cualquiera" },
+  ...ACTIVITY_DAYS.map((days) => ({
+    value: String(days),
+    label: `${days} días`,
+  })),
+];
+
+function usePlanFilterOptions() {
+  const paidPlans = usePlanOptions();
   return [
-    { value: ALL, label: "Cualquier fecha de registro" },
-    ...RANGE_PRESET_DAYS.map((days) => ({
-      value: String(days),
-      label: `Últimos ${days} días`,
-    })),
-    // Shown only when the URL carries a range that is not a preset (dashboard KPI links).
-    ...(hasCustomRange ? [{ value: CUSTOM, label: "Rango personalizado" }] : []),
+    { value: ALL, label: "Todos" },
+    { value: "free", label: FREE_PLAN_LABEL },
+    ...paidPlans.map((plan) => ({ value: plan.planId, label: plan.name })),
+    { value: "invited", label: INVITED_PLAN_LABEL },
   ];
 }
 
-function rangeValue(filters: UsersFilters): string {
-  if (!filters.from && !filters.to) return ALL;
-  const preset = matchPreset(filters.from, filters.to);
-  return preset === null ? CUSTOM : String(preset);
-}
+const fromOption = (value: string) => (value === ALL ? "" : value);
 
 interface UsersFilterBarProps {
   filters: UsersFilters;
@@ -45,16 +52,13 @@ interface UsersFilterBarProps {
   onClear: () => void;
 }
 
-// Figma FilterBar: 320px email search + stage select + registration-range select, "Limpiar"
-// on the right while any filter is applied. Everything is URL state (see useAdminUrl).
-export function UsersFilterBar({ filters, onChange, onClear }: UsersFilterBarProps) {
-  const range = rangeValue(filters);
-
-  const handleRange = (value: string) => {
-    if (value === CUSTOM) return;
-    if (value === ALL) onChange({ from: "", to: "", activeInRange: false });
-    else onChange({ ...presetRange(Number(value)), activeInRange: false });
-  };
+// Email search + Plan / Etapa / Última actividad selects. Everything is URL state.
+export function UsersFilterBar({
+  filters,
+  onChange,
+  onClear,
+}: UsersFilterBarProps) {
+  const planOptions = usePlanFilterOptions();
 
   return (
     <div
@@ -62,48 +66,54 @@ export function UsersFilterBar({ filters, onChange, onClear }: UsersFilterBarPro
       role="search"
       data-testid="users-filter-bar"
     >
-      <label className="relative block w-full sm:w-80">
-        <span className="sr-only">Buscar por email</span>
-        <Search
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-text-secondary"
-          aria-hidden="true"
-        />
+      <label className="flex w-full min-w-0 items-center gap-2 rounded-md border border-admin-divider bg-surface-default px-3 py-2.5 focus-within:outline-2 focus-within:outline-primary xl:w-auto xl:flex-1">
+        <span className="sr-only">Buscar por correo</span>
+        <img src={searchIcon} alt="" width={20} height={20} />
         <input
           type="search"
           value={filters.search}
           onChange={(event) => onChange({ search: event.target.value })}
-          placeholder="Buscar por email"
-          className="type-body-md h-9 w-full rounded-sm border border-border-strong bg-surface-default pr-3 pl-9 text-text-primary placeholder:text-text-secondary focus-visible:outline-2 focus-visible:outline-teal-700"
+          placeholder="Buscar por correo"
+          className="type-admin-body min-w-0 flex-1 bg-transparent text-text-primary placeholder:text-admin-placeholder focus:outline-none"
           data-testid="users-search"
         />
       </label>
       <SelectFilter
-        label="Filtrar por etapa"
+        label="Plan"
+        value={filters.plan || ALL}
+        options={planOptions}
+        onChange={(value) => onChange({ plan: fromOption(value) })}
+        testId="users-plan-filter"
+      />
+      <SelectFilter
+        label="Etapa"
         value={filters.stage || ALL}
         options={STAGE_OPTIONS}
-        applied={!!filters.stage}
         onChange={(value) =>
-          onChange({ stage: value === ALL ? "" : (value as UserStage) })
+          onChange({ stage: fromOption(value) as UserStage | "" })
         }
         testId="users-stage-filter"
       />
       <SelectFilter
-        label="Filtrar por fecha"
-        value={range}
-        options={rangeOptions(range === CUSTOM)}
-        applied={range !== ALL}
-        onChange={handleRange}
-        testId="users-range-filter"
+        label="Última actividad"
+        value={filters.activity ? String(filters.activity) : ALL}
+        options={ACTIVITY_OPTIONS}
+        onChange={(value) =>
+          onChange({
+            activity:
+              ACTIVITY_DAYS.find((days) => String(days) === value) ?? null,
+          })
+        }
+        testId="users-activity-filter"
       />
       {hasActiveFilters(filters) && (
-        <button
-          type="button"
+        <TextButton
           onClick={onClear}
-          className="type-body-sm self-start rounded-xs px-1 text-teal-700 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-teal-700 sm:ml-auto sm:self-center"
+          className="self-start sm:self-center"
           data-testid="users-clear-filters"
         >
           Limpiar
-        </button>
+        </TextButton>
       )}
     </div>
   );

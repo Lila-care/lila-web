@@ -1,4 +1,16 @@
+import { readFile } from "node:fs/promises";
 import { test, expect, type Page, type Route } from "@playwright/test";
+import {
+  REVENUE_MONTHS,
+  buildPayment,
+  buildStats,
+  buildUser,
+  isPayments,
+  isRevenue,
+  isStats,
+  isUsersExport,
+  mockAdminApi,
+} from "./support/adminMocks";
 
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:5173";
 const API_URL = process.env.VITE_API_URL ?? "http://localhost:6100";
@@ -30,6 +42,11 @@ async function seedAuthToken(page: Page) {
     fakeIdToken(),
   );
 }
+
+const emptyPayments = (route: Route) =>
+  fulfillJson(route, { items: [], nextCursor: null });
+const revenueHistory = (route: Route) =>
+  fulfillJson(route, { months: REVENUE_MONTHS });
 
 interface PlanFixture {
   planId: string;
@@ -229,8 +246,11 @@ function mockPlansApi(page: Page, initial: MockOptions = {}) {
     return route.continue();
   };
 
-  return page
-    .route(`${API_URL}/admin/subscription/**`, handler)
+  // The overview panels of the Planes tab (their own specs live at the end of this file).
+  return mockAdminApi(page)
+    .then(() => page.route(`${API_URL}/admin/subscription/**`, handler))
+    .then(() => page.route(isPayments, emptyPayments))
+    .then(() => page.route(isRevenue, revenueHistory))
     .then(() => requests);
 }
 
@@ -250,7 +270,7 @@ test.describe("Admin Plans — Planes", () => {
 
     await page.goto(`${BASE_URL}/admin/plans`);
     await expect(
-      page.getByRole("heading", { name: "Gestión de Planes" }),
+      page.getByRole("heading", { name: "Planes y pagos" }),
     ).toBeVisible();
     const empty = page.getByTestId("plans-empty");
     await expect(empty).toBeVisible();
@@ -259,7 +279,7 @@ test.describe("Admin Plans — Planes", () => {
       "Creá el primer plan para empezar a ofrecer suscripciones.",
     );
     await expect(page.getByTestId("plans-page-subtitle")).toHaveText(
-      "0 planes",
+      "Ingresos, suscripciones y configuración de planes",
     );
 
     await page.getByTestId("plans-empty-create").click();
@@ -280,12 +300,9 @@ test.describe("Admin Plans — Planes", () => {
     await expect(panel).toHaveCount(0);
     const row = page.getByTestId("plan-row-plan-1");
     await expect(row).toContainText("Plan Básico");
-    await expect(row).toContainText("Sin ciclo de cobro");
-    await expect(row).toContainText("5 mensajes / día");
+    await expect(row).toContainText("Sin renovación");
+    await expect(row).toContainText(/\$\s19\.900/);
     await expect(row).toContainText("Activo");
-    await expect(page.getByTestId("plans-page-subtitle")).toHaveText(
-      "1 plan · 1 activo",
-    );
   });
 
   test("editar plan — cambia el nombre desde el link Editar", async ({
@@ -336,9 +353,6 @@ test.describe("Admin Plans — Planes", () => {
     await page.getByTestId("plan-save-button").click();
     await expect(page.getByTestId("plan-panel")).toHaveCount(0);
     await expect(page.getByTestId("plan-row-plan-1")).toContainText("Inactivo");
-    await expect(page.getByTestId("plans-page-subtitle")).toHaveText(
-      "1 plan · 0 activos",
-    );
   });
 
   test("plan con descuento automático activo — precio tachado, final y detalle", async ({
@@ -364,7 +378,10 @@ test.describe("Admin Plans — Planes", () => {
     });
 
     await page.goto(`${BASE_URL}/admin/plans`);
-    const priceCell = page.getByTestId("plan-price-promo-plan-promo");
+    // The price is rendered twice (table and stacked row); only one is visible.
+    const priceCell = page
+      .getByTestId("plan-price-promo-plan-promo")
+      .filter({ visible: true });
     await expect(priceCell).toBeVisible();
 
     const [expectedOriginal, expectedFinal] = await page.evaluate(() => {
@@ -685,21 +702,20 @@ test.describe("Admin Plans — navegación y responsive", () => {
       "aria-current",
       "page",
     );
-    await expect(tabBar.getByRole("link")).toHaveCount(7); // Dashboard, Usuarias, Reportes, Formularios, Planes, Notificaciones, Contenido
+    await expect(tabBar.getByRole("link")).toHaveCount(7);
 
     // Crear plan pasa debajo de las tabs, a todo el ancho.
     await expect(page.getByTestId("plans-create-button")).toBeHidden();
     await expect(page.getByTestId("plans-create-button-mobile")).toBeVisible();
 
     // Fila apilada con resumen; sin headers de columna.
-    const freeRow = page.getByTestId("plan-row-plan-free-open");
-    await expect(freeRow).toBeVisible();
-    await expect(freeRow).toContainText("Sin ciclo · 5 msj/día");
+    const freeRow = page.getByTestId("plan-row-plan-free");
+    await expect(freeRow).toContainText("Sin cobro");
     await expect(page.getByTestId("plan-edit-plan-free")).toBeHidden();
     await expectNoHorizontalScroll(page);
 
-    // Tocar la fila apilada abre el panel de edición a todo el ancho.
-    await freeRow.click();
+    // El botón Editar de la fila apilada abre el panel a todo el ancho.
+    await page.getByTestId("plan-edit-mobile-plan-free").click();
     const panelBox = await page.getByTestId("plan-panel").boundingBox();
     expect(panelBox?.width).toBe(375);
     await page.getByTestId("plan-panel-close").click();
@@ -841,7 +857,7 @@ test.describe("Admin Plans — payloads, foco y errores del BE", () => {
 
     await expect(page.getByTestId("plan-row-plan-1")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Gestión de Planes" }),
+      page.getByRole("heading", { name: "Planes y pagos" }),
     ).toBeFocused();
   });
 
@@ -958,4 +974,260 @@ test.describe("Admin Plans — payloads, foco y errores del BE", () => {
     await expect(page.getByTestId("subscriber-row-user-1")).toBeVisible();
     expect(cursorsRequested).toEqual(["page-0", "page-0"]);
   });
+});
+
+const PREMIUM_PLAN = buildPlan({
+  planId: "premium",
+  name: "Premium",
+  amountInCents: 1_990_000,
+  maxInteractionsPerDay: null,
+});
+
+const invitedUsers = Array.from({ length: 2 }, (_, i) =>
+  buildUser({
+    userId: `invited-${i}`,
+    subscriptionStatus: "active",
+    plan: { planId: "premium", name: "Premium" },
+    isInvited: true,
+  }),
+);
+
+async function mockOverview(page: Page) {
+  await mockPlansApi(page, { plans: [PREMIUM_PLAN] });
+  await page.route(isUsersExport, (route) =>
+    fulfillJson(route, { data: invitedUsers }),
+  );
+}
+
+test.describe("Planes y pagos — resumen", () => {
+  test("ingresos, estados, serie de 6 meses y distribución sin contar dos veces", async ({
+    page,
+  }) => {
+    await seedAuthToken(page);
+    await mockOverview(page);
+    await page.goto(`${BASE_URL}/admin/plans`);
+
+    await expect(page.getByTestId("revenue-mrr")).toHaveText(/\$\s1\.950\.200/);
+    await expect(page.getByTestId("revenue-panel")).toContainText(
+      /118 suscripciones activas · Premium a \$\s19\.900 \/ mes/,
+    );
+    await expect(page.getByTestId("status-active")).toContainText("118");
+    await expect(page.getByTestId("status-past-due")).toContainText("9");
+    await expect(page.getByTestId("status-canceled")).toContainText("11");
+    await expect(page.getByTestId("revenue-panel")).toContainText(
+      "Ingresos cobrados",
+    );
+    await expect(
+      page.getByTestId("revenue-history").getByRole("listitem"),
+    ).toHaveCount(6);
+    await expect(page.getByTestId("revenue-history")).toContainText("Jun");
+    await expect(page.getByTestId("revenue-history")).toContainText(
+      /\$\s2,7\sM/,
+    );
+
+    const distribution = page.getByTestId("distribution-panel");
+    await expect(distribution).toContainText("Total: 1.166 usuarias");
+    await expect(page.getByTestId("meter-free")).toContainText("1.046");
+    await expect(page.getByTestId("meter-premium")).toContainText("118");
+    await expect(page.getByTestId("meter-invited")).toContainText("2");
+    await expect(page.getByTestId("meter-bienestar")).toContainText("268");
+
+    await expect(page.getByTestId("plan-row-free")).toContainText("1.046");
+    await expect(page.getByTestId("plan-row-premium")).toContainText("118");
+    await expect(page.getByTestId("plan-row-premium")).toContainText(
+      "Renovación automática mensual",
+    );
+    await expect(page.getByTestId("plan-row-invited")).toContainText(
+      "Sin costo",
+    );
+    // Solo los planes reales se editan.
+    await expect(page.getByRole("button", { name: /^Editar/ })).toHaveCount(1);
+  });
+
+  test("pagos recientes — estados, método y cuenta eliminada", async ({
+    page,
+  }) => {
+    await seedAuthToken(page);
+    await mockOverview(page);
+    const limits: (string | null)[] = [];
+    await page.route(isPayments, (route) => {
+      limits.push(new URL(route.request().url()).searchParams.get("limit"));
+      return fulfillJson(route, {
+        items: [
+          buildPayment(),
+          buildPayment({
+            transactionId: "tx-2",
+            status: "DECLINED",
+            paymentMethod: { type: "NEQUI" },
+          }),
+          buildPayment({ transactionId: "tx-3", status: "VOIDED" }),
+          buildPayment({
+            transactionId: "tx-4",
+            status: "PENDING",
+            email: null,
+            paymentMethod: null,
+          }),
+        ],
+        nextCursor: "more",
+      });
+    });
+    await page.goto(`${BASE_URL}/admin/plans`);
+
+    const rows = page.getByTestId("payment-row");
+    await expect(rows).toHaveCount(4);
+    expect(limits[0]).toBe("5");
+    await expect(rows.nth(0)).toContainText("23 nov 2026");
+    await expect(rows.nth(0)).toContainText("Visa •••• 4417");
+    await expect(rows.nth(0)).toContainText("Aprobado");
+    await expect(rows.nth(1)).toContainText("Nequi");
+    await expect(rows.nth(1)).toContainText("Fallido");
+    await expect(rows.nth(2)).toContainText("Reembolsado");
+    await expect(rows.nth(3)).toContainText("Pendiente");
+    await expect(rows.nth(3)).toContainText("Cuenta eliminada");
+    await expect(rows.nth(3)).toContainText("—");
+    await expect(page.getByTestId("payments-panel")).not.toContainText(
+      "Ver todos los pagos",
+    );
+  });
+
+  test("sin pagos ni cobros — estados vacíos", async ({ page }) => {
+    await seedAuthToken(page);
+    await mockOverview(page);
+    await page.route(isRevenue, (route) =>
+      fulfillJson(route, {
+        months: REVENUE_MONTHS.map((m) => ({ ...m, collectedInCents: 0 })),
+      }),
+    );
+    await page.goto(`${BASE_URL}/admin/plans`);
+
+    await expect(page.getByTestId("payments-empty")).toHaveText(
+      "Todavía no hay pagos registrados.",
+    );
+    await expect(page.getByTestId("revenue-history-empty")).toBeVisible();
+  });
+
+  test("cada bloque carga y falla por separado, y reintenta", async ({
+    page,
+  }) => {
+    await seedAuthToken(page);
+    await mockOverview(page);
+    let fail = true;
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const flaky = (body: unknown) => async (route: Route) => {
+      await gate;
+      return fail
+        ? fulfillJson(route, { message: "boom" }, 500)
+        : fulfillJson(route, body);
+    };
+    await page.route(isStats, flaky(buildStats()));
+    await page.route(isRevenue, flaky({ months: REVENUE_MONTHS }));
+    await page.route(
+      isPayments,
+      flaky({ items: [buildPayment()], nextCursor: null }),
+    );
+    await page.goto(`${BASE_URL}/admin/plans`);
+
+    for (const id of [
+      "revenue",
+      "revenue-history",
+      "distribution",
+      "payments",
+    ]) {
+      await expect(page.getByTestId(`${id}-loading`)).toBeVisible();
+    }
+    release();
+    for (const id of [
+      "revenue",
+      "revenue-history",
+      "distribution",
+      "payments",
+    ]) {
+      await expect(page.getByTestId(`${id}-error`)).toBeVisible();
+    }
+    // El catálogo sigue editable aunque fallen los conteos.
+    await expect(page.getByTestId("plan-row-premium")).toContainText("—");
+    await expect(page.getByTestId("plan-edit-premium")).toBeVisible();
+
+    fail = false;
+    for (const id of ["revenue", "revenue-history", "payments"]) {
+      await page
+        .getByTestId(`${id}-error`)
+        .getByRole("button", { name: "Reintentar" })
+        .click();
+    }
+    await expect(page.getByTestId("revenue-mrr")).toBeVisible();
+    await expect(page.getByTestId("meter-free")).toBeVisible();
+    await expect(page.getByTestId("revenue-history")).toBeVisible();
+    await expect(page.getByTestId("payment-row")).toHaveCount(1);
+  });
+
+  test("Exportar recorre todas las páginas de pagos en secuencia", async ({
+    page,
+  }) => {
+    await seedAuthToken(page);
+    await mockOverview(page);
+    const exportRequests: URL[] = [];
+    await page.route(isPayments, (route) => {
+      const url = new URL(route.request().url());
+      if (url.searchParams.get("limit") !== "100") return emptyPayments(route);
+      exportRequests.push(url);
+      const second = url.searchParams.get("cursor") === "next+/=";
+      return fulfillJson(route, {
+        items: [
+          buildPayment({
+            transactionId: second ? "tx-b" : "tx-a",
+            email: second ? "+57@example.com" : "uno@example.com",
+          }),
+        ],
+        nextCursor: second ? null : "next+/=",
+      });
+    });
+    await page.goto(`${BASE_URL}/admin/plans`);
+
+    const download = page.waitForEvent("download");
+    await page.getByTestId("plans-export").click();
+    const file = await download;
+
+    expect(file.suggestedFilename()).toMatch(/^pagos-.*\.csv$/);
+    const csv = await readFile(await file.path(), "utf-8");
+    expect(csv).toContain(
+      '"2026-11-23","uno@example.com","Premium","19900","Visa •••• 4417","Aprobado","tx-a"',
+    );
+    expect(csv).toContain('"\'+57@example.com"');
+    expect(exportRequests.map((u) => u.searchParams.get("cursor"))).toEqual([
+      null,
+      "next+/=",
+    ]);
+  });
+
+  for (const width of [1280, 768, 375]) {
+    test(`viewport ${width} — resumen sin overflow horizontal`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await seedAuthToken(page);
+      await mockOverview(page);
+      await page.route(isPayments, (route) =>
+        fulfillJson(route, {
+          items: [
+            buildPayment({
+              email: "una-direccion-de-correo-muy-larga-sin-cortes@example.com",
+            }),
+          ],
+          nextCursor: null,
+        }),
+      );
+      await page.goto(`${BASE_URL}/admin/plans`);
+
+      await expect(page.getByTestId("payment-row")).toHaveCount(1);
+      await expect(page.getByTestId("revenue-mrr")).toBeVisible();
+      const scrollWidth = await page.evaluate(
+        () => document.documentElement.scrollWidth,
+      );
+      expect(scrollWidth).toBeLessThanOrEqual(width);
+    });
+  }
 });

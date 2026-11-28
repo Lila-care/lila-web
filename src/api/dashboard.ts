@@ -12,7 +12,13 @@ export interface DailyCount {
 export interface SubscriptionStatsDto {
   totalSubscribers: number;
   byStatus: { active: number; past_due: number; canceled: number };
-  byPlan: { planId: string; planName: string; count: number }[];
+  // `activeCount` and `byStatus.active` include courtesy (invited) subscriptions.
+  byPlan: {
+    planId: string;
+    planName: string;
+    count: number;
+    activeCount: number;
+  }[];
   mrrInCents: number;
 }
 
@@ -32,8 +38,18 @@ export interface DashboardFunnelDto {
   activeSubscription: number;
 }
 
+// Same metrics over the `days` days right before `range`.
+export interface PreviousPeriodDto {
+  newUsers: number;
+  activeUsers: number;
+  // 0..1; null when nobody registered in that period.
+  retentionRate: number | null;
+}
+
 export interface DashboardStatsDto {
   range: { days: number; from: string; to: string };
+  totalUsers: number;
+  previous: PreviousPeriodDto;
   newUsers: { total: number; byDay: DailyCount[] };
   activeUsers: { total: number };
   cycleReports: { total: number; byDay: DailyCount[] };

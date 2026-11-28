@@ -1,5 +1,3 @@
-import { DailyCount } from "@/api/dashboard";
-
 // `dateStr` is either a date-only string ("2026-08-09", from `byDay` entries) or a full ISO
 // timestamp ("2026-08-09T10:00:00Z", from `lastActivityAt`) — only date-only strings need the
 // local-midnight suffix to avoid UTC-vs-local day drift; a timestamp already has its own time.
@@ -46,44 +44,15 @@ export function toRatio(part: number, total: number): number {
   return total > 0 ? part / total : 0;
 }
 
-// "12 sep" — built from parts because es-CO's ICU output for `month: "short"` ("12 de sept")
-// varies across ICU versions and doesn't match the Figma copy.
-function formatDayMonth(dateStr: string): string {
-  const parts = new Intl.DateTimeFormat("es-CO", {
-    day: "numeric",
-    month: "short",
-  }).formatToParts(toLocalDate(dateStr));
-  const day = parts.find((p) => p.type === "day")?.value ?? "";
-  const month = (parts.find((p) => p.type === "month")?.value ?? "")
-    .replace(".", "")
-    .slice(0, 3);
-  return `${day} ${month}`;
-}
-
-// Highest day in the range, or null when every day is zero (nothing worth calling a peak).
-export function findPeak(byDay: DailyCount[]): DailyCount | null {
-  return byDay.reduce<DailyCount | null>(
-    (peak, day) => (day.count > (peak?.count ?? 0) ? day : peak),
-    null,
-  );
-}
-
-export function describePeak(byDay: DailyCount[]): string {
-  const peak = findPeak(byDay);
-  if (!peak) return "Sin actividad en el periodo";
-  return `Pico: ${formatCount(peak.count)} el ${formatDayMonth(peak.date)}`;
-}
-
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
 const MONTH_MS = 30 * DAY_MS;
 
-// `dateStr` is `lastActivityAt` from the BE contract: a full ISO timestamp, or `null` for a
-// profile with no recorded activity yet (BE puts those last when sorting, but they still need
-// an explicit label here instead of falling through to "Invalid Date").
-export function formatRelativeDate(dateStr: string | null): string {
-  if (!dateStr) return "Sin actividad";
+// `dateStr` is `lastActivityAt` from the BE contract: a full ISO timestamp, or `null` for an
+// account with no recorded activity.
+export function formatLastActivity(dateStr: string | null): string {
+  if (!dateStr) return "—";
 
   const diffMs = Date.now() - new Date(dateStr).getTime();
   if (diffMs < MINUTE_MS) return "hace un momento";
@@ -91,40 +60,18 @@ export function formatRelativeDate(dateStr: string | null): string {
   if (diffMs < DAY_MS) return `hace ${Math.floor(diffMs / HOUR_MS)} h`;
   if (diffMs < MONTH_MS) {
     const days = Math.floor(diffMs / DAY_MS);
-    return days === 1 ? "ayer" : `hace ${days} días`;
+    return days === 1 ? "ayer" : `hace ${days} d`;
   }
   const months = Math.floor(diffMs / MONTH_MS);
   return months === 1 ? "hace 1 mes" : `hace ${months} meses`;
 }
 
-// Coarse trend description for chart `aria-label`s — compares the average of the second
-// half of the range against the first half. Deliberately not a precise statistic (the BE
-// contract has no previous-period comparison field, see DashboardPage report) — just enough
-// to give screen reader users a shape of the data, matching the design spec's example
-// ("tendencia ascendente").
-export function describeTrend(byDay: DailyCount[]): string {
-  if (byDay.length < 2) return "sin variación";
-  const mid = Math.floor(byDay.length / 2);
-  const firstHalf = byDay.slice(0, mid);
-  const secondHalf = byDay.slice(mid);
-  const avg = (points: DailyCount[]) =>
-    points.reduce((sum, p) => sum + p.count, 0) / points.length;
-  const firstAvg = avg(firstHalf);
-  const secondAvg = avg(secondHalf);
-  if (secondAvg > firstAvg * 1.1) return "tendencia ascendente";
-  if (secondAvg < firstAvg * 0.9) return "tendencia descendente";
-  return "tendencia estable";
-}
-
-// "12 sep" / "7 oct · 09:16" for user timestamps (createdAt, milestones). Rendered in Bogotá
+// "12 sep" for user timestamps (createdAt). Rendered in Bogotá
 // time whatever the admin's browser timezone is — same rule as the dashboard ranges.
 const BOGOTA_PARTS_FORMATTER = new Intl.DateTimeFormat("es-CO", {
   timeZone: "America/Bogota",
   day: "numeric",
   month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hourCycle: "h23",
 });
 
 function bogotaParts(isoString: string): Record<string, string> {
@@ -142,7 +89,15 @@ export function formatShortDate(isoString: string): string {
   return `${day} ${month.replace(".", "").slice(0, 3)}`;
 }
 
-export function formatShortDateTime(isoString: string): string {
-  const { hour, minute } = bogotaParts(isoString);
-  return `${formatShortDate(isoString)} · ${hour}:${minute}`;
+const MILLION = 1_000_000;
+const MILLIONS_FORMATTER = new Intl.NumberFormat("es-CO", {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+// "$ 0,9 M" for chart labels; amounts too small to read in millions stay in pesos.
+export function formatCompactCurrency(cents: number): string {
+  const pesos = cents / 100;
+  if (pesos < MILLION / 10) return formatCurrency(cents);
+  return `$\u00a0${MILLIONS_FORMATTER.format(pesos / MILLION)}\u00a0M`;
 }

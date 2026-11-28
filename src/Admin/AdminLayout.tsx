@@ -1,60 +1,13 @@
 import { ReactNode, useState } from "react";
 import { useLocation } from "wouter";
-import {
-  BookOpen,
-  ClipboardList,
-  FileText,
-  Bell,
-  LayoutDashboard,
-  LogOut,
-  Users,
-} from "lucide-react";
 import { useAuth } from "@/auth/AuthContext";
-import {
-  AdminNavItem,
-  AdminTabItem,
-  type AdminNavTone,
-  type AdminNavLink,
-} from "@/Admin/AdminNavItem";
-import { CONTENT_HOME_PATH, canSeeAdminSection } from "@/lib/adminRoles";
-
-const NAV_LINKS: AdminNavLink[] = [
-  {
-    id: "dashboard",
-    href: "/admin/dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-  },
-  { id: "users", href: "/admin/users", label: "Usuarias", icon: Users },
-  { id: "reports", href: "/admin/reports", label: "Reportes", icon: FileText },
-  {
-    id: "forms",
-    href: "/admin/forms",
-    label: "Formularios",
-    icon: ClipboardList,
-  },
-  // Figma Gestión de Planes reuses the clipboard-list icon for Planes.
-  { id: "plans", href: "/admin/plans", label: "Planes", icon: ClipboardList },
-  {
-    id: "notifications",
-    href: "/admin/notifications",
-    label: "Notificaciones",
-    tabLabel: "Avisos",
-    icon: Bell,
-  },
-  {
-    id: "content",
-    href: CONTENT_HOME_PATH,
-    label: "Contenido",
-    icon: BookOpen,
-  },
-];
+import { AdminNavItem, AdminTabItem } from "@/Admin/AdminNavItem";
+import { AdminUserChip } from "@/Admin/AdminUserChip";
+import { visibleNavGroups, type AdminNavGroup } from "@/Admin/adminNav";
+import lilaMark from "@/assets/backoffice/lila-mark.svg";
 
 interface AdminLayoutProps {
   children: ReactNode;
-  // "neutral" drops the teal active mark — Figma error state (314:1172) keeps the nav quiet
-  // while the page reports a failure.
-  navTone?: AdminNavTone;
 }
 
 function useAdminLogout() {
@@ -77,71 +30,73 @@ function useAdminLogout() {
   return { loggingOut, handleLogout };
 }
 
-// Sidebar: "Lila Admin" on one baseline. Rail (80px): no room for "Admin", just "Lila".
-function Wordmark() {
+function Brand() {
   return (
-    <div className="flex items-baseline justify-center gap-2 lg:justify-start lg:px-6">
-      <span className="type-h4-strong text-text-on-brand">Lila</span>
-      <span className="type-caption hidden text-surface-brand-light lg:inline">
+    <div className="flex items-center justify-center gap-2.5 pb-5 lg:justify-start lg:pl-2">
+      <img src={lilaMark} alt="" width={32} height={32} />
+      <span className="type-admin-heading hidden text-brand-dark lg:inline">
+        Lila
+      </span>
+      <span className="type-admin-badge hidden rounded-full bg-surface-brand-light px-2 py-0.5 text-primary lg:inline">
         Admin
       </span>
     </div>
   );
 }
 
-// Three shells from one layout, per Figma 304:9: ≥lg sidebar 220px, md rail 80px (icon over
+interface NavGroupProps {
+  group: AdminNavGroup;
+  isActive: (href: string) => boolean;
+}
+
+function NavGroup({ group, isActive }: NavGroupProps) {
+  return (
+    <div className="flex flex-col gap-0.5">
+      {group.label && (
+        <p className="type-admin-overline hidden pt-4 pb-1.5 pl-3 text-text-muted lg:block">
+          {group.label}
+        </p>
+      )}
+      {group.links.map((link) => (
+        <AdminNavItem key={link.id} link={link} active={isActive(link.href)} />
+      ))}
+    </div>
+  );
+}
+
+// Three shells from one layout: ≥lg sidebar 248px (Figma Admin v4), md rail 80px (icon over
 // label), <md bottom tab bar. Applies to every admin page.
-export default function AdminLayout({
-  children,
-  navTone = "default",
-}: AdminLayoutProps) {
+export default function AdminLayout({ children }: AdminLayoutProps) {
   const [location] = useLocation();
   const { roles } = useAuth();
   const { loggingOut, handleLogout } = useAdminLogout();
-  const visibleLinks = NAV_LINKS.filter(({ href }) =>
-    canSeeAdminSection(roles, href),
-  );
+  const groups = visibleNavGroups(roles);
   const isActive = (href: string) => location.startsWith(href);
   const logoutLabel = loggingOut ? "Cerrando sesión..." : "Cerrar sesión";
 
   return (
     <div className="flex min-h-screen w-full bg-surface-warm">
       {/* The <aside> stretches with the page so its background always covers the full height;
-          the inner column is what sticks to the viewport while scrolling. No z-index needed:
-          nothing in it overlays page content. */}
+          the inner column is what sticks to the viewport while scrolling. */}
       <aside
-        className="hidden min-h-screen shrink-0 self-stretch bg-nav-background md:block md:w-20 lg:w-55"
+        className="hidden shrink-0 self-stretch border-r border-admin-border-subtle bg-surface-default md:block md:w-20 lg:w-62"
         data-testid="admin-sidebar"
       >
-        <div className="sticky top-0 flex h-screen flex-col gap-8 py-8">
-          <Wordmark />
-          <nav aria-label="Administración" className="flex flex-col">
-            {visibleLinks.map((link) => (
-              <AdminNavItem
-                key={link.id}
-                link={link}
-                active={isActive(link.href)}
-                tone={navTone}
-              />
+        <div className="sticky top-0 flex h-screen flex-col gap-1 px-2 pt-6 pb-5 lg:px-4">
+          <Brand />
+          <nav
+            aria-label="Administración"
+            className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
+          >
+            {groups.map((group) => (
+              <NavGroup key={group.id} group={group} isActive={isActive} />
             ))}
           </nav>
-          <div className="flex-1" />
-          <button
-            type="button"
-            onClick={handleLogout}
-            disabled={loggingOut}
-            aria-label={logoutLabel}
-            className="flex h-16 flex-col items-center justify-center gap-1 disabled:opacity-60 lg:h-10 lg:flex-row lg:justify-start lg:gap-3 lg:pl-6"
-            data-testid="logout-button"
-          >
-            <LogOut className="size-5 shrink-0 text-teal-500" aria-hidden="true" />
-            <span className="type-caption text-surface-brand-light lg:hidden">
-              Salir
-            </span>
-            <span className="type-body-md hidden text-surface-brand-light lg:inline">
-              {logoutLabel}
-            </span>
-          </button>
+          <AdminUserChip
+            logoutLabel={logoutLabel}
+            loggingOut={loggingOut}
+            onLogout={handleLogout}
+          />
         </div>
       </aside>
 
@@ -149,14 +104,14 @@ export default function AdminLayout({
           the page past the viewport. Below md the bottom padding clears the fixed tab bar
           (64px + iOS safe area) so it never covers the last row. */}
       <main className="flex min-w-0 flex-1 flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] md:pb-0">
-        <div className="min-w-0 flex-1">{children}</div>
-        {/* Figma 375 has no top bar: logout is a text link at the end of the content. */}
+        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+        {/* Below md there is no sidebar: logout is a text link at the end of the content. */}
         <div className="mx-4 border-t border-border-default py-4 md:hidden">
           <button
             type="button"
             onClick={handleLogout}
             disabled={loggingOut}
-            className="type-body-md text-text-secondary underline-offset-2 hover:underline disabled:opacity-60"
+            className="type-admin-body text-text-secondary underline-offset-2 hover:underline disabled:opacity-60"
             data-testid="logout-button-mobile"
           >
             {logoutLabel}
@@ -166,17 +121,18 @@ export default function AdminLayout({
 
       <nav
         aria-label="Administración"
-        className="fixed inset-x-0 bottom-0 z-20 flex bg-nav-background pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="fixed inset-x-0 bottom-0 z-20 flex border-t border-admin-border-subtle bg-surface-default pb-[env(safe-area-inset-bottom)] md:hidden"
         data-testid="admin-tab-bar"
       >
-        {visibleLinks.map((link) => (
-          <AdminTabItem
-            key={link.id}
-            link={link}
-            active={isActive(link.href)}
-            tone={navTone}
-          />
-        ))}
+        {groups
+          .flatMap((group) => group.links)
+          .map((link) => (
+            <AdminTabItem
+              key={link.id}
+              link={link}
+              active={isActive(link.href)}
+            />
+          ))}
       </nav>
     </div>
   );

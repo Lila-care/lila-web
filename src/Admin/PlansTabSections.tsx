@@ -1,7 +1,5 @@
 import { ReactNode } from "react";
-import { usePlans } from "@/Admin/usePlans";
 import { useSubscribers } from "@/Admin/useSubscribers";
-import { PlansLedger } from "@/Admin/PlansLedger";
 import { DiscountsLedger, DiscountRow } from "@/Admin/DiscountsLedger";
 import { SubscribersLedger } from "@/Admin/SubscribersLedger";
 import { SectionTitle } from "@/Admin/ledger/SectionTitle";
@@ -60,40 +58,6 @@ function TabSection({
       )}
       {!loading && !error && (isEmpty ? empty : children)}
     </section>
-  );
-}
-
-interface PlansTabProps {
-  plans: ReturnType<typeof usePlans>;
-  onCreate: () => void;
-  onEdit: (planId: string) => void;
-}
-
-export function PlansTab({ plans, onCreate, onEdit }: PlansTabProps) {
-  return (
-    <TabSection
-      tab="plans"
-      title="Planes"
-      loading={plans.loading}
-      error={plans.error}
-      errorMessage="No pudimos cargar los planes."
-      onRetry={plans.refetch}
-      isEmpty={plans.rows.length === 0}
-      empty={
-        <LedgerEmptyState
-          title="Todavía no hay planes creados"
-          description="Creá el primer plan para empezar a ofrecer suscripciones."
-          testId="plans-empty"
-          action={
-            <LedgerButton onClick={onCreate} data-testid="plans-empty-create">
-              Crear plan
-            </LedgerButton>
-          }
-        />
-      }
-    >
-      <PlansLedger rows={plans.rows} onEdit={onEdit} />
-    </TabSection>
   );
 }
 

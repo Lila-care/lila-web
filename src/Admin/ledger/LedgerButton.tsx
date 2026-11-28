@@ -5,7 +5,8 @@ type LedgerButtonProps = Omit<
   ComponentProps<typeof Button>,
   "variant" | "size"
 > & {
-  tone?: "primary" | "secondary";
+  // "lilac" is the Admin v4 secondary action.
+  tone?: "primary" | "secondary" | "lilac";
 };
 
 // The package's default Button carries a gradient, shadow and hover scale — none of which the
@@ -26,6 +27,8 @@ export function LedgerButton({
       className={cn(
         "h-auto rounded-lg px-4 py-2 shadow-none hover:scale-100 hover:shadow-none active:scale-100",
         tone === "primary" && "bg-primary bg-none hover:bg-primary/90",
+        tone === "lilac" &&
+          "bg-button-secondary text-primary hover:bg-surface-brand-medium",
         className,
       )}
       {...props}
