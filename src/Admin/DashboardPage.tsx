@@ -8,6 +8,7 @@ import TierSection from "@/Admin/TierSection";
 import RecentUsersSection from "@/Admin/RecentUsersSection";
 import FunnelSection from "@/Admin/FunnelSection";
 import AttentionSection from "@/Admin/AttentionSection";
+import EmailFeedbackSection from "@/Admin/EmailFeedbackSection";
 import { UserDetailPanel } from "@/Admin/UserDetailPanel";
 import { useSelectedUser } from "@/Admin/useAdminUrl";
 import { SectionTitle } from "@/Admin/ledger/SectionTitle";
@@ -124,6 +125,7 @@ function DashboardPage() {
             <RecentUsersSection hrefFor={hrefFor} selectedUserId={userId} />
           </div>
         )}
+        <EmailFeedbackSection />
         {userId && <UserDetailPanel userId={userId} onClose={close} />}
       </div>
     </AdminLayout>

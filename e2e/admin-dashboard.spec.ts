@@ -242,7 +242,11 @@ test.describe("Admin Dashboard — stats (Ledger v2)", () => {
     );
 
     shouldFail = false;
-    await page.getByRole("button", { name: "Reintentar" }).click();
+    // Scoped: the email-feedback section has its own "Reintentar" when its endpoint is unmocked.
+    await page
+      .getByTestId("dashboard-error")
+      .getByRole("button", { name: "Reintentar" })
+      .click();
 
     await expect(page.getByTestId("dashboard-error")).toHaveCount(0);
     await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("12");
