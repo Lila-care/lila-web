@@ -17,6 +17,12 @@ test.describe("Landing page at /", () => {
     await expect(page.getByText("Disponible para iPhone", { exact: false })).toHaveCount(0);
   });
 
+  test("hero badge matches Figma and has no stale launch date", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByText("Disponible muy pronto para iOS y Android")).toBeVisible();
+    await expect(page.getByText("31 de octubre", { exact: false })).toHaveCount(0);
+  });
+
   test("shows every key section", async ({ page }) => {
     await page.goto("/");
     for (const name of [

@@ -51,7 +51,7 @@ export default function Hero() {
               <PhaseDot key={phase} phase={phase} size={8} />
             ))}
             <span className="font-['DM_Sans'] text-[11px] font-medium leading-4 text-[color:var(--brand-primary)]">
-              Lanzamiento · 31 de octubre
+              Disponible muy pronto para iOS y Android
             </span>
           </div>
           <h1
