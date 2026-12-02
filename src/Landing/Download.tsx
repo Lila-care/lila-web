@@ -1,5 +1,10 @@
 import InstallIphoneCard from "./InstallIphoneCard";
-import { DOWNLOAD_COPY, STORE_LINKS } from "./landingContent";
+import {
+  ANDROID_ACCESS_MAILTO,
+  ANDROID_TESTING_COPY,
+  DOWNLOAD_COPY,
+  STORE_LINKS,
+} from "./landingContent";
 import { SectionContainer } from "./LandingPrimitives";
 import StoreButton from "./StoreButton";
 
@@ -21,6 +26,16 @@ export default function Download() {
           <StoreButton store="testFlight" href={STORE_LINKS.testFlight} />
           <StoreButton store="playStore" href={STORE_LINKS.playStore} />
         </div>
+        <p className="max-w-[560px] text-sm leading-5 text-text-secondary">
+          {ANDROID_TESTING_COPY.text}{" "}
+          <a
+            href={ANDROID_ACCESS_MAILTO}
+            className="font-medium text-brand-primary underline"
+          >
+            {ANDROID_TESTING_COPY.link}
+          </a>
+          .
+        </p>
         <InstallIphoneCard />
         <p className="text-xs leading-4 text-text-muted">{DOWNLOAD_COPY.note}</p>
       </SectionContainer>

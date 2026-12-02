@@ -67,6 +67,13 @@ test.describe("Landing page at /", () => {
     }
   });
 
+  test("Android testing note links to an access-request email", async ({ page }) => {
+    await page.goto("/");
+    await expect(
+      page.locator("#descargar").getByRole("link", { name: "escríbenos y te agregamos" }),
+    ).toHaveAttribute("href", /^mailto:contacto@lilacareapp\.com\?subject=/);
+  });
+
   test("explains the TestFlight install under the store buttons", async ({ page }) => {
     await page.goto("/");
     const section = page.locator("#descargar");

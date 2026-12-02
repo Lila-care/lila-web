@@ -18,12 +18,18 @@ export const CHECK_ICON = checkIcon;
 /** Every "Quiero probar Lila" CTA scrolls to the download section (KAN-166). */
 export const CTA_HREF = "#descargar";
 
-export { STORE_LINKS } from "./storeLinks";
+export { ANDROID_ACCESS_MAILTO, STORE_LINKS, SUPPORT_EMAIL } from "./storeLinks";
 
 export const DOWNLOAD_COPY = {
   title: "Descarga Lila",
   subtitle: "Elige tu teléfono y empieza a registrar tu ciclo hoy.",
   note: "Registrar tu periodo, tus síntomas y tu diario siempre es gratis.",
+} as const;
+
+/** Temporary: Android is in Play internal testing; remove once the public listing exists. */
+export const ANDROID_TESTING_COPY = {
+  text: "En Android estamos en prueba cerrada. Si aún no te hemos invitado,",
+  link: "escríbenos y te agregamos",
 } as const;
 
 /** Temporary (KAN-174): remove with `InstallIphoneCard` once Lila is on the App Store. */
