@@ -24,6 +24,8 @@ import AprendePage from "./Aprende";
 import PerfilPage from "./Perfil";
 import PrivacidadPage from "./Perfil/Privacidad";
 import LandingPage from "./Landing";
+import FeedbackPage from "./EmailCampaign/FeedbackPage";
+import UnsubscribePage from "./EmailCampaign/UnsubscribePage";
 
 const App = () => {
   return (
@@ -106,6 +108,8 @@ const App = () => {
         <Route path="/perfil/privacidad" component={PrivacidadPage} />
         <Route path="/perfil" component={PerfilPage} />
         <Route path="/login" component={UserLogin} />
+        <Route path="/feedback" component={FeedbackPage} />
+        <Route path="/baja" component={UnsubscribePage} />
       </Switch>
     </AuthProvider>
   );
