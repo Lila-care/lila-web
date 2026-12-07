@@ -19,7 +19,12 @@ export default function AndroidInvitePage() {
         <AndroidInviteFlow
           source="landing-page"
           onLeave={noop}
-          renderTitle={(text, className) => <h1 className={className}>{text}</h1>}
+          renderTitle={(text, className, ref) => (
+            <h1 ref={ref} tabIndex={-1} className={`${className} outline-none`}>
+              {text}
+            </h1>
+          )}
+          renderIntro={(text, className) => <p className={className}>{text}</p>}
         />
       </main>
     </div>

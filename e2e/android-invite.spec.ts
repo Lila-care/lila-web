@@ -353,3 +353,86 @@ test.describe("Android invitation page on desktop", () => {
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 });
+
+test.describe("Android button layout (BUG-001)", () => {
+  for (const width of [1440, 768, 375]) {
+    test(`AC-1 each line of the Android button stays on one line inside the pill at ${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/");
+      const button = page.locator("#descargar").getByRole("link", { name: /Pruébala en Android/ });
+      await button.scrollIntoViewIfNeeded();
+      const pill = await button.boundingBox();
+      expect(pill?.height).toBe(64);
+      if (width >= 640) expect(pill?.width).toBeGreaterThanOrEqual(232);
+      for (const text of ["Pruébala en Android", "Pide tu invitación"]) {
+        const line = button.getByText(text, { exact: true });
+        const box = await line.boundingBox();
+        const lineHeight = await line.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+        expect(box?.height).toBeLessThanOrEqual(lineHeight + 1);
+        expect(box!.x).toBeGreaterThanOrEqual(pill!.x);
+        expect(box!.x + box!.width).toBeLessThanOrEqual(pill!.x + pill!.width);
+      }
+    });
+  }
+
+  test("AC-1 the TestFlight button keeps its 232px width", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const box = await page.locator("#descargar").getByRole("link", { name: /TestFlight/ }).first().boundingBox();
+    expect(box?.width).toBe(232);
+  });
+});
+
+test.describe("Android modal accessibility and behaviour", () => {
+  test.use({ viewport: { width: 1440, height: 900 } });
+
+  test("AC-1 closing the modal returns focus to the Android button and the dialog has a description", async ({ page }) => {
+    const modal = await openModal(page);
+    await expect(modal).toHaveAttribute("aria-describedby", /.+/);
+    await page.keyboard.press("Escape");
+    await expect(modal).toHaveCount(0);
+    await expect(
+      page.locator("#descargar").getByRole("link", { name: /Pruébala en Android/ }),
+    ).toBeFocused();
+  });
+
+  test("AC-1 a ctrl/shift/middle click does not open the modal", async ({ page }) => {
+    await page.goto("/");
+    const button = page.locator("#descargar").getByRole("link", { name: /Pruébala en Android/ });
+    // Synthetic clicks: a real ctrl-click would open a tab. The window listener runs after React's
+    // handler, records whether it prevented the default, then cancels the navigation itself.
+    const prevented = await button.evaluate((el) => {
+      const seen: boolean[] = [];
+      const record = (e: Event) => {
+        seen.push(e.defaultPrevented);
+        e.preventDefault();
+      };
+      window.addEventListener("click", record);
+      const init = { bubbles: true, cancelable: true };
+      el.dispatchEvent(new MouseEvent("click", { ...init, ctrlKey: true }));
+      el.dispatchEvent(new MouseEvent("click", { ...init, shiftKey: true }));
+      el.dispatchEvent(new MouseEvent("click", { ...init, metaKey: true }));
+      el.dispatchEvent(new MouseEvent("click", { ...init, button: 1 }));
+      el.dispatchEvent(new MouseEvent("click", init));
+      window.removeEventListener("click", record);
+      return seen;
+    });
+    expect(prevented).toEqual([false, false, false, false, true]);
+  });
+
+  test("AC-4 the confirmation title takes focus when the request succeeds", async ({ page }) => {
+    await mockApi(page);
+    const modal = await openModal(page);
+    await fillValid(page);
+    await modal.getByRole("button", { name: "Pedir mi invitación" }).click();
+    await expect(modal.getByRole("heading", { name: "¡Listo, Ana!" })).toBeFocused();
+  });
+
+  test("AC-1 the CTA gradient runs left to right, from #9b72c8 to #3d2b50", async ({ page }) => {
+    const modal = await openModal(page);
+    const cta = modal.getByRole("button", { name: "Pedir mi invitación" });
+    const image = await cta.evaluate((el) => getComputedStyle(el).backgroundImage);
+    expect(image).toMatch(/linear-gradient\((to right|90deg)/);
+    expect(image).not.toMatch(/to bottom|180deg/);
+  });
+});

@@ -126,7 +126,7 @@ export default function AndroidInviteForm({
           type="submit"
           disabled={submitting}
           aria-busy={submitting}
-          className="h-[52px] w-full rounded-full bg-linear-to-r from-[#9b72c8] to-brand-dark font-['Inter'] text-base font-semibold text-white"
+          className="h-[52px] w-full rounded-full bg-linear-to-r! from-[#9b72c8]! to-brand-dark! font-['Inter'] text-base font-semibold text-white"
         >
           {submitting && <LoaderCircle size={18} className="animate-spin" aria-hidden="true" />}
           {INVITE_COPY.submit}
@@ -184,6 +184,7 @@ function ConsentCheckbox({
         </span>
         <span className="min-w-0 text-sm leading-5 text-text-secondary">
           {INVITE_COPY.consentStart}{" "}
+          {/* /terms is the page that contains the Privacy Policy. */}
           <a
             href="/terms"
             target="_blank"
