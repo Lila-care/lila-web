@@ -59,25 +59,31 @@ test.describe("Landing page at /", () => {
     }
   });
 
-  test("store buttons open the store links in a new tab", async ({ page }) => {
+  test("TestFlight opens in a new tab; the Android button requests an invitation instead of Google Play", async ({ page }) => {
     await page.goto("/");
     const section = page.locator("#descargar");
-    for (const [name, href] of [
-      ["Probar Lila en iPhone con TestFlight", STORE_LINKS.testFlight],
-      ["Descarga Lila en Google Play", STORE_LINKS.playStore],
-    ] as const) {
-      const link = section.getByRole("link", { name });
-      await expect(link).toHaveAttribute("target", "_blank");
-      await expect(link).toHaveAttribute("rel", /noopener/);
-      await expect(link).toHaveAttribute("href", href);
-    }
+
+    const testFlight = section.getByRole("link", { name: "Probar Lila en iPhone con TestFlight" });
+    await expect(testFlight).toHaveAttribute("target", "_blank");
+    await expect(testFlight).toHaveAttribute("rel", /noopener/);
+    await expect(testFlight).toHaveAttribute("href", STORE_LINKS.testFlight);
+
+    const android = section.getByRole("link", { name: /Pruébala en Android/ });
+    await expect(android).toHaveAttribute("href", "/android");
+    await expect(android).not.toHaveAttribute("target", "_blank");
+    await expect(android).toContainText("Pide tu invitación");
+    await expect(section.locator('a[href*="play.google.com"]')).toHaveCount(0);
   });
 
-  test("Android testing note links to an access-request email", async ({ page }) => {
+  test("Android note announces the closed testing without a mailto", async ({ page }) => {
     await page.goto("/");
+    const section = page.locator("#descargar");
     await expect(
-      page.locator("#descargar").getByRole("link", { name: "escríbenos y te agregamos" }),
-    ).toHaveAttribute("href", /^mailto:contacto@lilacareapp\.com\?subject=/);
+      section.getByText(
+        "En Android, Lila está en prueba cerrada. Déjanos tus datos y te enviamos la invitación.",
+      ),
+    ).toBeVisible();
+    await expect(section.locator('a[href^="mailto:"]')).toHaveCount(0);
   });
 
   test("explains the TestFlight install under the store buttons", async ({ page }) => {
@@ -121,7 +127,7 @@ test.describe("Landing page at /", () => {
 
     const [testFlight, playStore] = await Promise.all([
       page.locator("#descargar").getByRole("link", { name: /TestFlight/ }).boundingBox(),
-      page.locator("#descargar").getByRole("link", { name: /Google Play/ }).boundingBox(),
+      page.locator("#descargar").getByRole("link", { name: /Android/ }).boundingBox(),
     ]);
     expect(testFlight && playStore).toBeTruthy();
     expect(playStore!.y).toBeGreaterThan(testFlight!.y + testFlight!.height - 1);
