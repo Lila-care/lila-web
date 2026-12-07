@@ -24,6 +24,7 @@ import AprendePage from "./Aprende";
 import PerfilPage from "./Perfil";
 import PrivacidadPage from "./Perfil/Privacidad";
 import LandingPage from "./Landing";
+import AndroidInvitePage from "./Landing/AndroidInvite/AndroidInvitePage";
 import FeedbackPage from "./EmailCampaign/FeedbackPage";
 import UnsubscribePage from "./EmailCampaign/UnsubscribePage";
 
@@ -32,6 +33,7 @@ const App = () => {
     <AuthProvider>
       <Switch>
         <Route path="/" component={LandingPage} />
+        <Route path="/android" component={AndroidInvitePage} />
         <Route path="/terms" component={Terms} />
         <Route path="/eliminar-cuenta" component={DeleteAccountPage} />
         <Route
