@@ -25,6 +25,15 @@ export function SummaryRevenueBlock({ stats }: { stats: DashboardStatsDto }) {
       subtitle="Planes pagos · el detalle vive en Planes y pagos"
       testId="summary-revenue"
     >
+      {stats.subscriptions.totalSubscribers === 0 && (
+        <p
+          className="type-body-sm text-text-secondary"
+          data-testid="summary-revenue-empty"
+        >
+          Todavía no hay suscripciones. El MRR y los cobros aparecen cuando
+          haya alguna.
+        </p>
+      )}
       <div className="grid grid-cols-1 gap-x-6 gap-y-8 min-[480px]:grid-cols-2 lg:grid-cols-4">
         <KpiInformative
           testId="kpi-active-subscriptions"
@@ -56,6 +65,7 @@ export function SummaryRevenueBlock({ stats }: { stats: DashboardStatsDto }) {
         <KpiNavigable
           testId="kpi-past-due"
           status="past_due"
+          fluid
           label="Pagos vencidos"
           value={formatCount(byStatus.past_due)}
           description="Necesitan gestión de cobro"

@@ -20,6 +20,14 @@ function shareNote(share: CohortShare | null, verb: string): string {
     : "Sin nuevas usuarias en el periodo";
 }
 
+function hasNoActivity(stats: DashboardStatsDto): boolean {
+  return (
+    stats.newUsers.total === 0 &&
+    stats.activeUsers.total === 0 &&
+    stats.funnel.registered === 0
+  );
+}
+
 // "Salud de Lila": five read-only KPIs. None links anywhere (informative); the ⓘ states the
 // real calculation. The variation vs. the previous period is not served by the BE.
 export function SummaryHealthBlock({ stats }: { stats: DashboardStatsDto }) {
@@ -35,7 +43,16 @@ export function SummaryHealthBlock({ stats }: { stats: DashboardStatsDto }) {
       subtitle={`Indicadores globales · últimos ${days} días`}
       testId="summary-health"
     >
-      <div className="grid grid-cols-1 gap-x-6 gap-y-8 min-[480px]:grid-cols-2 lg:grid-cols-3 min-[1400px]:grid-cols-5">
+      {hasNoActivity(stats) && (
+        <p
+          className="type-body-sm text-text-secondary"
+          data-testid="summary-health-empty"
+        >
+          Todavía no hay actividad en los últimos {days} días. Cuando las
+          usuarias empiecen a usar Lila, vas a ver las métricas acá.
+        </p>
+      )}
+      <div className="grid grid-cols-1 gap-x-4 gap-y-8 min-[480px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         <KpiInformative
           testId="kpi-new-users"
           label="Usuarias nuevas"

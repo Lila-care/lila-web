@@ -362,3 +362,178 @@ test.describe("Resumen — 375px", () => {
     }
   });
 });
+
+const BLOCK_KEYS = ["health", "weekly", "attention", "funnel", "sources", "revenue"];
+
+const ZERO_STATS = {
+  ...STATS,
+  newUsers: { total: 0, byDay: [] },
+  activeUsers: { total: 0 },
+  cycleReports: { total: 0, byDay: [] },
+  conversations: { total: 0, byDay: [] },
+  retention: { newUsersInRange: 0, returned: 0, rate: 0, unconfirmedCount: 0 },
+  funnel: {
+    registered: 0,
+    confirmed: 0,
+    onboardingStarted: 0,
+    onboardingCompleted: 0,
+    firstCycleReport: 0,
+    firstConversation: 0,
+    activeSubscription: 0,
+  },
+  subscriptions: {
+    totalSubscribers: 0,
+    byStatus: { active: 0, past_due: 0, canceled: 0 },
+    byPlan: [],
+    mrrInCents: 0,
+  },
+};
+
+test.describe("Resumen — AC-4 estados de cada bloque", () => {
+  test("carga: cada bloque muestra su título y su propio esqueleto, y se reemplaza al llegar los datos", async ({
+    page,
+  }) => {
+    await seedAuthToken(page);
+    await mockResumen(page);
+    let release: () => void = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(isStats, async (route) => {
+      await gate;
+      await fulfillJson(route, STATS);
+    });
+
+    await page.goto(`${BASE_URL}/admin/dashboard`);
+
+    await expect(page.getByTestId("dashboard-loading")).toBeVisible();
+    for (const key of BLOCK_KEYS) {
+      await expect(page.getByTestId(`summary-${key}-loading`)).toBeAttached();
+      await expect(page.getByTestId(`summary-${key}-block`)).toBeVisible();
+    }
+    await expect(page.getByTestId("summary-health-block")).toContainText("Salud de Lila");
+    await expect(page.getByTestId("summary-revenue-block")).toContainText("Ingresos");
+    await expect(page.getByTestId("dashboard-content")).toHaveCount(0);
+
+    release();
+    await expect(page.getByTestId("dashboard-content")).toBeVisible();
+    await expect(page.getByTestId("dashboard-loading")).toHaveCount(0);
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("189");
+  });
+
+  test("error de stats: error global y uno por bloque, y Reintentar recupera todo", async ({
+    page,
+  }) => {
+    await seedAuthToken(page);
+    await mockResumen(page);
+    let shouldFail = true;
+    await page.route(isStats, (route) =>
+      shouldFail
+        ? fulfillJson(route, { message: "Internal error" }, 500)
+        : fulfillJson(route, STATS),
+    );
+
+    await page.goto(`${BASE_URL}/admin/dashboard`);
+
+    await expect(page.getByTestId("dashboard-error")).toContainText(
+      "No pudimos cargar el dashboard.",
+    );
+    for (const key of BLOCK_KEYS) {
+      await expect(page.getByTestId(`summary-${key}-error`)).toBeVisible();
+      await expect(
+        page.getByTestId(`summary-${key}-error`).getByRole("button", { name: "Reintentar" }),
+      ).toBeVisible();
+    }
+    await expect(page.getByTestId("summary-funnel-error")).toContainText(
+      "No pudimos cargar «Embudo general».",
+    );
+
+    shouldFail = false;
+    await page
+      .getByTestId("summary-revenue-error")
+      .getByRole("button", { name: "Reintentar" })
+      .click();
+
+    await expect(page.getByTestId("dashboard-content")).toBeVisible();
+    await expect(page.getByTestId("dashboard-error")).toHaveCount(0);
+    await expect(page.getByTestId("dashboard-block-errors")).toHaveCount(0);
+    await expect(page.getByTestId("kpi-mrr-value")).toHaveText(/\$\s4\.860\.000/);
+  });
+
+  test("error de Requieren atención: sólo ese bloque falla y reintenta por su cuenta", async ({
+    page,
+  }) => {
+    await seedAuthToken(page);
+    await mockResumen(page);
+    let shouldFail = true;
+    await page.route(isAttention, (route) =>
+      shouldFail
+        ? fulfillJson(route, { message: "Internal error" }, 500)
+        : fulfillJson(route, [ATTENTION_USER]),
+    );
+
+    await page.goto(`${BASE_URL}/admin/dashboard`);
+
+    const error = page.getByTestId("attention-error");
+    await expect(error).toContainText(
+      "No pudimos cargar las usuarias que requieren atención.",
+    );
+    // El resto del Resumen sigue en pie.
+    await expect(page.getByTestId("dashboard-error")).toHaveCount(0);
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("189");
+    await expect(page.getByTestId("funnel-row-registered")).toBeVisible();
+
+    shouldFail = false;
+    await error.getByRole("button", { name: "Reintentar" }).click();
+    await expect(page.getByTestId("attention-row")).toHaveCount(1);
+    await expect(page.getByTestId("attention-error")).toHaveCount(0);
+  });
+
+  test("vacío: stats en cero y nadie en atención muestran un mensaje por bloque, nunca un bloque en blanco", async ({
+    page,
+  }) => {
+    await seedAuthToken(page);
+    await mockResumen(page);
+    await page.route(isStats, (route) => fulfillJson(route, ZERO_STATS));
+    await page.route(isAttention, (route) => fulfillJson(route, []));
+
+    await page.goto(`${BASE_URL}/admin/dashboard`);
+
+    await expect(page.getByTestId("summary-health-empty")).toContainText(
+      "Todavía no hay actividad en los últimos 30 días",
+    );
+    await expect(page.getByTestId("summary-weekly-empty")).toContainText(
+      "Nadie estuvo activa en los últimos 30 días.",
+    );
+    await expect(page.getByTestId("attention-empty")).toHaveText("Nadie requiere atención");
+    await expect(page.getByTestId("funnel-empty")).toContainText(
+      "Nadie se registró en los últimos 30 días.",
+    );
+    // Sin canal de registro en el backend, «¿De dónde llegan?» no tiene datos que mostrar.
+    await expect(page.getByTestId("summary-sources-missing")).toContainText("No disponible aún");
+    await expect(page.getByTestId("summary-revenue-empty")).toContainText(
+      "Todavía no hay suscripciones",
+    );
+    // Sin cifras engañosas: retención y activación ausentes, no «0 %».
+    await expect(
+      page.getByTestId("kpi-activation-value").getByTestId("missing-value"),
+    ).toBeVisible();
+    await expect(page.getByTestId("kpi-conversion-value").getByTestId("missing-value")).toBeVisible();
+  });
+
+  test("el aviso de cambio de rango sigue funcionando (aria-live)", async ({ page }) => {
+    await seedAuthToken(page);
+    await mockResumen(page);
+    await page.route(isStats, (route) => {
+      const days = Number(new URL(route.request().url()).searchParams.get("days") ?? "30");
+      return fulfillJson(route, { ...STATS, range: { ...RANGE, days } });
+    });
+    await page.goto(`${BASE_URL}/admin/dashboard`);
+    await expect(page.getByTestId("dashboard-content")).toBeVisible();
+    await page.getByTestId("range-selector").click();
+    await page.getByRole("option", { name: "7 días" }).click();
+    await expect(page.getByTestId("dashboard-live-region")).toHaveText(
+      "Mostrando datos de los últimos 7 días.",
+    );
+  });
+});
