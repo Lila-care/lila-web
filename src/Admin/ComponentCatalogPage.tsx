@@ -12,28 +12,29 @@ import { UserSummaryRow } from "@/Admin/ledger/UserSummaryRow";
 import { STATUS_VARIANTS } from "@/Admin/ledger/statusVariants";
 
 // Development-only catalog (route `/admin/componentes`, registered only when
-// `import.meta.env.DEV`): every KPI/row/table/chip component of Figma 1212:3 in its states.
-// Destinations are query strings on this same route so navigating keeps the page mounted.
+// `import.meta.env.DEV`). Same order and copy as Figma frame 1212:3: informative KPI, navigable
+// KPI (resting + hover), badges, attention, funnel, user row, cohort cell, chips, table. The
+// "hover" copies use `previewHover` to paint the state statically. Destinations are query
+// strings on this same route so navigating keeps the page mounted.
 
-function Sample({
-  title,
+function Box({
+  label,
   testId,
+  className = "",
   children,
 }: {
-  title: string;
+  label: string;
   testId: string;
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <section
-      className="flex min-w-0 flex-col gap-2"
-      aria-label={title}
+      aria-label={label}
+      className={`min-w-0 max-w-full rounded-md border border-dashed border-border-strong ${className}`}
       data-testid={testId}
     >
-      <h2 className="type-label-md text-text-muted">{title}</h2>
-      <div className="min-w-0 rounded-md border border-dashed border-border-strong p-4">
-        {children}
-      </div>
+      {children}
     </section>
   );
 }
@@ -41,15 +42,16 @@ function Sample({
 const DEST = "/admin/componentes";
 
 export default function ComponentCatalogPage() {
+  const [chipInactive, setChipInactive] = useState(false);
   const [chipActive, setChipActive] = useState(true);
   return (
-    <main className="w-full min-w-0 bg-surface-warm px-4 py-8 sm:px-12 sm:py-12">
-      <div className="flex max-w-6xl flex-col gap-10">
-        <header className="flex flex-col gap-4">
-          <h1 className="type-h2 text-brand-dark">
+    <main className="w-full min-w-0 bg-surface-warm px-4 py-12 sm:px-12">
+      <div className="flex max-w-6xl flex-col items-start gap-10">
+        <header className="flex flex-col gap-11">
+          <h1 className="font-[Poppins] text-2xl leading-8 font-semibold text-brand-dark">
             Componentes · regla: informativo vs navegable
           </h1>
-          <p className="type-body-sm text-text-secondary">
+          <p className="type-body-sm leading-4 text-text-secondary">
             INFORMATIVO = sin fondo, sin borde, sin chevron, sin hover · solo se lee
             (el ícono ⓘ explica la métrica).
             <br />
@@ -67,29 +69,46 @@ export default function ComponentCatalogPage() {
           testId="catalog-kpi-informative"
         />
 
-        <Sample title="KPI/Navegable" testId="catalog-kpi-navigable">
-          <div className="flex flex-wrap gap-4">
-            <KpiNavigable
-              status="at_risk"
-              value="12"
-              description="7–30 días sin actividad · 26 %"
-              destinationLabel="Ver usuarios"
-              href={`${DEST}?to=at-risk`}
-              testId="catalog-kpi-navigable-card"
-            />
-          </div>
-        </Sample>
+        <Box
+          label="KPI/Navegable"
+          testId="catalog-kpi-navigable"
+          className="flex flex-wrap gap-3 p-4"
+        >
+          <KpiNavigable
+            status="at_risk"
+            value="12"
+            description="7–30 días sin actividad · 26 %"
+            destinationLabel="Ver usuarios"
+            href={`${DEST}?to=at-risk`}
+            testId="catalog-kpi-navigable-card"
+          />
+          <KpiNavigable
+            status="at_risk"
+            value="12"
+            description="7–30 días sin actividad · 26 %"
+            destinationLabel="Ver usuarios"
+            href={`${DEST}?to=at-risk-hover`}
+            testId="catalog-kpi-navigable-card-hover"
+            previewHover
+          />
+        </Box>
 
-        <Sample title="Estado/Badge" testId="catalog-badges">
-          <div className="flex flex-wrap gap-3">
-            {STATUS_VARIANTS.map((variant) => (
-              <StatusBadge key={variant} variant={variant} />
-            ))}
-          </div>
-        </Sample>
+        <Box
+          label="Estado/Badge"
+          testId="catalog-badges"
+          className="flex flex-wrap gap-3 px-4.5 py-3.75"
+        >
+          {STATUS_VARIANTS.map((variant) => (
+            <StatusBadge key={variant} variant={variant} />
+          ))}
+        </Box>
 
-        <Sample title="Fila/Atención" testId="catalog-attention-row">
-          <ul>
+        <Box
+          label="Fila/Atención"
+          testId="catalog-attention-row"
+          className="w-138.5 p-4"
+        >
+          <ul className="flex flex-col gap-3">
             <AttentionNavRow
               email="ana.torres@example.com"
               reason="Onboarding detenido en la pregunta 7 de 18"
@@ -98,75 +117,111 @@ export default function ComponentCatalogPage() {
               href={`${DEST}?to=attention`}
               testId="catalog-attention-row-item"
             />
+            <AttentionNavRow
+              email="ana.torres@example.com"
+              reason="Onboarding detenido en la pregunta 7 de 18"
+              status="at_risk"
+              when="hace 3 d"
+              href={`${DEST}?to=attention-hover`}
+              testId="catalog-attention-row-item-hover"
+              previewHover
+            />
           </ul>
-        </Sample>
+        </Box>
 
-        <Sample title="Fila/Embudo" testId="catalog-funnel-row">
-          <ul>
+        <Box
+          label="Fila/Embudo"
+          testId="catalog-funnel-row"
+          className="w-163.5 p-4"
+        >
+          <ul className="flex flex-col gap-3.5">
             <FunnelNavRow
               label="Onboarding completo"
               count={142}
               ratio={0.84}
+              barRatio={0.74}
               dropped={28}
               href={`${DEST}?to=funnel`}
               testId="catalog-funnel-row-item"
             />
+            <FunnelNavRow
+              label="Onboarding completo"
+              count={142}
+              ratio={0.84}
+              barRatio={0.74}
+              dropped={28}
+              href={`${DEST}?to=funnel-hover`}
+              testId="catalog-funnel-row-item-hover"
+              previewHover
+            />
           </ul>
-        </Sample>
+        </Box>
 
-        <Sample title="Fila/Usuaria" testId="catalog-user-row">
-          <div className="overflow-x-auto">
-            <ul>
-              <UserSummaryRow
-                email="ana.torres@example.com"
-                status="at_risk"
-                plan="Free"
-                onboarding="3 de 4 pasos"
-                adherence="2 / semana"
-                lastActivity="hace 12 d"
-                contact={null}
-                href={`${DEST}?to=user-summary`}
-                testId="catalog-user-row-item"
-              />
-            </ul>
-          </div>
-        </Sample>
-
-        <Sample title="Celda/Cohorte" testId="catalog-cohort">
-          <div className="flex flex-wrap gap-2">
-            <CohortCell ratio={0.4} testId="catalog-cohort-cell" />
-            <CohortCell ratio={0.12} testId="catalog-cohort-cell-low" />
-          </div>
-        </Sample>
-
-        <Sample title="Chip/Filtro" testId="catalog-chip">
-          <div className="flex flex-wrap gap-3">
-            <FilterChip
-              label="En riesgo · 12"
-              active={false}
-              onToggle={() => undefined}
-              testId="catalog-chip-inactive"
+        <Box
+          label="Fila/Usuaria"
+          testId="catalog-user-row"
+          className="w-274.5 overflow-x-auto p-4"
+        >
+          <ul className="flex flex-col gap-3">
+            <UserSummaryRow
+              email="ana.torres@example.com"
+              status="at_risk"
+              plan="Free"
+              onboarding="3 de 4 pasos"
+              adherence="2 / semana"
+              lastActivity="hace 12 d"
+              contact={null}
+              href={`${DEST}?to=user-summary`}
+              testId="catalog-user-row-item"
             />
-            <FilterChip
-              label="En riesgo · 12"
-              active={chipActive}
-              onToggle={() => setChipActive((current) => !current)}
-              testId="catalog-chip-active"
+            <UserSummaryRow
+              email="ana.torres@example.com"
+              status="at_risk"
+              plan="Free"
+              onboarding="3 de 4 pasos"
+              adherence="2 / semana"
+              lastActivity="hace 12 d"
+              contact={null}
+              href={`${DEST}?to=user-summary-hover`}
+              testId="catalog-user-row-item-hover"
+              previewHover
             />
-          </div>
-        </Sample>
+          </ul>
+        </Box>
+
+        <CohortCell ratio={0.4} testId="catalog-cohort-cell" />
+
+        <Box
+          label="Chip/Filtro"
+          testId="catalog-chip"
+          className="flex flex-wrap gap-3 p-4"
+        >
+          <FilterChip
+            label="En riesgo · 12"
+            active={chipInactive}
+            onToggle={() => setChipInactive((current) => !current)}
+            testId="catalog-chip-inactive"
+          />
+          <FilterChip
+            label="En riesgo · 12"
+            active={chipActive}
+            onToggle={() => setChipActive((current) => !current)}
+            testId="catalog-chip-active"
+          />
+        </Box>
 
         <section
-          className="flex min-w-0 flex-col gap-2"
+          className="flex w-full min-w-0 flex-col gap-6 overflow-x-auto"
           aria-label="Tabla de usuarias"
           data-testid="catalog-table"
         >
-          <h2 className="type-label-md text-text-muted">
-            Tabla/Encabezado y Tabla/Fila usuaria
-          </h2>
-          <div className="min-w-0 overflow-x-auto">
-            <UsersTableHeader />
-            <ul className="mt-2 rounded-md border border-dashed border-border-strong p-4">
+          <UsersTableHeader />
+          <Box
+            label="Tabla/Fila usuaria"
+            testId="catalog-table-box"
+            className="w-274.5 p-4"
+          >
+            <ul className="flex flex-col gap-3">
               <UsersTableRow
                 email="marta.silva@example.com"
                 subtitle="Premium · desde el 5 oct"
@@ -179,8 +234,21 @@ export default function ComponentCatalogPage() {
                 href={`${DEST}?to=user-table`}
                 testId="catalog-table-row"
               />
+              <UsersTableRow
+                email="marta.silva@example.com"
+                subtitle="Premium · desde el 5 oct"
+                status="past_due"
+                onboardingDone={4}
+                onboardingTotal={4}
+                adherence="3 por semana"
+                lastActivity="hace 5 días"
+                contactPending="Pendiente"
+                href={`${DEST}?to=user-table-hover`}
+                testId="catalog-table-row-hover"
+                previewHover
+              />
             </ul>
-          </div>
+          </Box>
         </section>
       </div>
     </main>

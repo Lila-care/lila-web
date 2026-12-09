@@ -18,7 +18,7 @@ export function FilterChip({ label, active, onToggle, testId }: FilterChipProps)
       type="button"
       aria-pressed={active}
       onClick={onToggle}
-      className={`type-label-md inline-flex h-8 items-center gap-2 rounded-full border px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${stateClass}`}
+      className={`type-label-md inline-flex h-8 items-center gap-2 rounded-full border px-3.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700 ${stateClass}`}
       data-testid={testId}
     >
       {label}

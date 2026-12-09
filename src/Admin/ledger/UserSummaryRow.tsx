@@ -20,6 +20,8 @@ interface UserSummaryRowProps {
   contact: string | null;
   href: string;
   testId: string;
+  // Dev catalog only: render the hover state statically.
+  previewHover?: boolean;
 }
 
 // Figma Fila/Usuaria (1212:3): email | status badge | plan | onboarding | adherence | last
@@ -34,12 +36,14 @@ export function UserSummaryRow({
   contact,
   href,
   testId,
+  previewHover = false,
 }: UserSummaryRowProps) {
   return (
-    <li className="border-b border-border-default" data-testid={testId}>
+    <li className="border-b border-border-default last:border-b-0" data-testid={testId}>
       <Link
         href={href}
-        className={`grid ${USER_SUMMARY_COLUMNS} ${USER_SUMMARY_MIN_WIDTH} h-12 items-center gap-x-3 px-4 ${NAV_ROW_STATE_CLASS}`}
+        data-preview={previewHover ? "hover" : undefined}
+        className={`grid ${USER_SUMMARY_COLUMNS} ${USER_SUMMARY_MIN_WIDTH} h-12 items-center px-4 ${NAV_ROW_STATE_CLASS}`}
       >
         <span className="type-body-md min-w-0 truncate font-medium text-text-primary">
           {email}

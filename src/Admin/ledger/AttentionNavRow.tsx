@@ -13,6 +13,8 @@ interface AttentionNavRowProps {
   // The user's record, with the reason as context.
   href: string;
   testId: string;
+  // Dev catalog only: render the hover state statically.
+  previewHover?: boolean;
 }
 
 // Figma Fila/Atención (1212:3): status dot, email over the reason, relative time, chevron.
@@ -24,12 +26,14 @@ export function AttentionNavRow({
   when,
   href,
   testId,
+  previewHover = false,
 }: AttentionNavRowProps) {
   return (
     <li data-testid={testId}>
       <Link
         href={href}
-        className={`flex min-h-14 items-center gap-3 px-4 py-2 ${NAV_ROW_STATE_CLASS}`}
+        data-preview={previewHover ? "hover" : undefined}
+        className={`flex min-h-14.25 items-center gap-3 px-3 py-2 ${NAV_ROW_STATE_CLASS}`}
       >
         <StatusDot variant={status} />
         <span className="flex min-w-0 flex-1 flex-col">

@@ -24,6 +24,8 @@ interface UsersTableRowProps {
   contactPending: string | null;
   href: string;
   testId: string;
+  // Dev catalog only: render the hover state statically.
+  previewHover?: boolean;
 }
 
 // Figma Tabla/Fila usuaria (1212:3): email over subtitle | badge | step dashes | adherence |
@@ -40,12 +42,14 @@ export function UsersTableRow({
   contactPending,
   href,
   testId,
+  previewHover = false,
 }: UsersTableRowProps) {
   return (
-    <li className="border-b border-border-default" data-testid={testId}>
+    <li className="border-b border-border-default last:border-b-0" data-testid={testId}>
       <Link
         href={href}
-        className={`grid ${USERS_TABLE_COLUMNS} ${USERS_TABLE_MIN_WIDTH} h-15 items-center gap-x-3 px-4 ${NAV_ROW_STATE_CLASS}`}
+        data-preview={previewHover ? "hover" : undefined}
+        className={`grid ${USERS_TABLE_COLUMNS} ${USERS_TABLE_MIN_WIDTH} h-15 items-center px-4 ${NAV_ROW_STATE_CLASS}`}
       >
         <span className="flex min-w-0 flex-col">
           <span className="type-body-md truncate font-medium text-text-primary">

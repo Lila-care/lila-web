@@ -9,10 +9,14 @@ interface FunnelNavRowProps {
   count: number;
   // Share of the previous step (0..1).
   ratio: number;
+  // Share of the first step drawn by the bar (defaults to `ratio`).
+  barRatio?: number;
   // Users lost from the previous step, shown as "−N se quedaron".
   dropped: number;
   href: string;
   testId: string;
+  // Dev catalog only: render the hover state statically.
+  previewHover?: boolean;
 }
 
 // Figma Fila/Embudo (1212:3): label | bar | count | % over the previous step | drop-off |
@@ -22,31 +26,34 @@ export function FunnelNavRow({
   label,
   count,
   ratio,
+  barRatio,
   dropped,
   href,
   testId,
+  previewHover = false,
 }: FunnelNavRowProps) {
   return (
     <li data-testid={testId}>
       <Link
         href={href}
-        className={`flex h-12 items-center gap-3 px-3 ${NAV_ROW_STATE_CLASS}`}
+        data-preview={previewHover ? "hover" : undefined}
+        className={`flex h-9 items-center gap-3 px-3 ${NAV_ROW_STATE_CLASS}`}
       >
-        <span className="type-body-md min-w-0 flex-1 truncate text-text-primary sm:w-40 sm:flex-none">
+        <span className="type-body-md min-w-0 flex-1 truncate text-text-primary sm:w-37.5 sm:flex-none">
           {label}
         </span>
         <LedgerBar
-          ratio={ratio}
-          className="hidden min-w-0 flex-1 shrink bg-surface-muted sm:block"
+          ratio={barRatio ?? ratio}
+          className="hidden h-1.5 min-w-0 flex-1 shrink bg-surface-muted sm:block sm:w-38.5 sm:flex-none"
           fillClassName="bg-brand-primary"
         />
-        <span className="type-body-md w-10 shrink-0 text-right font-semibold tabular-nums text-text-primary">
+        <span className="type-body-md w-9 shrink-0 text-right font-semibold tabular-nums text-text-primary">
           {formatCount(count)}
         </span>
-        <span className="type-body-sm w-12 shrink-0 text-right tabular-nums text-text-muted">
+        <span className="type-body-sm w-11 shrink-0 text-right tabular-nums text-text-muted">
           {formatPercent(ratio)}
         </span>
-        <span className="type-body-sm hidden w-32 shrink-0 text-right text-status-danger-text md:block">
+        <span className="type-body-sm hidden shrink-0 text-right text-status-danger-text md:block md:w-34">
           −{formatCount(dropped)} se quedaron
         </span>
         <NavChevron />

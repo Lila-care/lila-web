@@ -10,7 +10,7 @@ import { StatusDot } from "@/Admin/ledger/StatusDot";
 export function StatusBadge({ variant }: { variant: StatusVariant }) {
   return (
     <span
-      className={`type-label-md inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 ${STATUS_BADGE_CLASSES[variant]}`}
+      className={`type-label-md inline-flex w-fit items-center h-6 gap-1.5 rounded-full px-2.5 ${STATUS_BADGE_CLASSES[variant]}`}
       data-testid={`status-badge-${variant}`}
     >
       <StatusDot variant={variant} />

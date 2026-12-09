@@ -231,6 +231,142 @@ test.describe("AC-3 componentes del frame", () => {
   });
 });
 
+test.describe("AC-4 chip de filtro", () => {
+  const INACTIVE = "catalog-chip-inactive";
+  const ACTIVE = "catalog-chip-active";
+
+  test.beforeEach(async ({ page }) => {
+    await page.goto(CATALOG);
+  });
+
+  test("AC-4 Tab reaches the chip and shows a visible focus ring", async ({ page }) => {
+    const chip = page.getByTestId(INACTIVE);
+    await tabTo(page, INACTIVE);
+    await expect(chip).toBeFocused();
+    expect(await style(page, INACTIVE, "outline-style")).not.toBe("none");
+    expect(await style(page, INACTIVE, "outline-width")).toBe("2px");
+  });
+
+  test("AC-4 Enter activates the chip and Space deactivates it", async ({ page }) => {
+    const chip = page.getByTestId(INACTIVE);
+    await tabTo(page, INACTIVE);
+    await expect(chip).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Enter");
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Space");
+    await expect(chip).toHaveAttribute("aria-pressed", "false");
+    await page.keyboard.press("Space");
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("AC-4 the active state shows the plum fill and the ×, the inactive one does not", async ({
+    page,
+  }) => {
+    const inactive = page.getByTestId(INACTIVE);
+    const active = page.getByTestId(ACTIVE);
+    await expect(inactive.locator("svg")).toHaveCount(0);
+    expect(await style(page, INACTIVE, "background-color")).toBe("rgb(255, 255, 255)");
+    await expect(active.locator("svg")).toHaveCount(1);
+    expect(await style(page, ACTIVE, "background-color")).toBe(BRAND_PRIMARY_RGB);
+    expect(await style(page, ACTIVE, "color")).toBe("rgb(255, 255, 255)");
+
+    await inactive.click();
+    await expect(inactive).toHaveAttribute("aria-pressed", "true");
+    await expect(inactive.locator("svg")).toHaveCount(1);
+    expect(await style(page, INACTIVE, "background-color")).toBe(BRAND_PRIMARY_RGB);
+  });
+
+  test("AC-4 the × removes the filter by mouse and by keyboard", async ({ page }) => {
+    const active = page.getByTestId(ACTIVE);
+    await active.locator("svg").click();
+    await expect(active).toHaveAttribute("aria-pressed", "false");
+    await expect(active.locator("svg")).toHaveCount(0);
+
+    await active.click();
+    await expect(active).toHaveAttribute("aria-pressed", "true");
+    await tabTo(page, ACTIVE);
+    await expect(active).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(active).toHaveAttribute("aria-pressed", "false");
+    await expect(active.locator("svg")).toHaveCount(0);
+  });
+
+  test("AC-4 chips match the frame: 'En riesgo · 12', 32px high, pill", async ({ page }) => {
+    for (const testId of [INACTIVE, ACTIVE]) {
+      const chip = page.getByTestId(testId);
+      await expect(chip).toHaveText("En riesgo · 12");
+      const box = await chip.boundingBox();
+      expect(box?.height).toBe(32);
+      expect(await style(page, testId, "border-top-left-radius")).not.toBe("0px");
+    }
+  });
+});
+
+test.describe("AC-5 catalog vs frame Componentes (1194px)", () => {
+  test.use({ viewport: { width: 1194, height: 900 } });
+
+  test("AC-5 sections appear in the frame order", async ({ page }) => {
+    await page.goto(CATALOG);
+    const order = [
+      "catalog-kpi-informative",
+      "catalog-kpi-navigable",
+      "catalog-badges",
+      "catalog-attention-row",
+      "catalog-funnel-row",
+      "catalog-user-row",
+      "catalog-cohort-cell",
+      "catalog-chip",
+      "users-table-header",
+      "catalog-table-box",
+    ];
+    const tops: number[] = [];
+    for (const testId of order) {
+      const box = await page.getByTestId(testId).boundingBox();
+      expect(box, testId).not.toBeNull();
+      tops.push(box?.y ?? 0);
+    }
+    expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Componentes · regla: informativo vs navegable",
+    );
+  });
+
+  test("AC-5 key sizes match the frame", async ({ page }) => {
+    await page.goto(CATALOG);
+    const size = async (testId: string) => {
+      const box = await page.getByTestId(testId).boundingBox();
+      return { width: Math.round(box?.width ?? 0), height: Math.round(box?.height ?? 0) };
+    };
+    expect(await size("catalog-kpi-navigable-card")).toMatchObject({ width: 204 });
+    expect(await size("catalog-cohort-cell")).toEqual({ width: 88, height: 36 });
+    expect(await size("users-table-header")).toEqual({ width: 1064, height: 44 });
+    expect(await size("catalog-attention-row")).toMatchObject({ width: 554 });
+    expect(await size("catalog-badges")).toMatchObject({ height: 56 });
+    expect(await size("status-badge-active")).toMatchObject({ height: 24 });
+  });
+
+  test("AC-5 shows both the resting and the hover copy of each navigable component", async ({
+    page,
+  }) => {
+    await page.goto(CATALOG);
+    for (const testId of [
+      "catalog-kpi-navigable-card",
+      "catalog-attention-row-item",
+      "catalog-funnel-row-item",
+      "catalog-user-row-item",
+      "catalog-table-row",
+    ]) {
+      await expect(page.getByTestId(testId)).toHaveCount(1);
+      await expect(page.getByTestId(`${testId}-hover`)).toHaveCount(1);
+    }
+    await page.mouse.move(0, 0);
+    const hoverCard = page.getByTestId("catalog-kpi-navigable-card-hover");
+    expect(await hoverCard.evaluate((el) => getComputedStyle(el).borderTopColor)).toBe(
+      BRAND_PRIMARY_RGB,
+    );
+  });
+});
+
 test.describe("componentes catalog 375px", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
