@@ -1,23 +1,40 @@
 import { useId, useState } from "react";
 import { Info } from "lucide-react";
 
+// Where the tooltip opens: "start" hangs from the ⓘ's left edge, "end" from its right edge
+// (for an ⓘ at the right of a card) and "block" spans the nearest positioned ancestor, so the
+// tooltip can never poke out of it (the KPI blocks, where the ⓘ sits mid-row on a phone).
+type TipPlacement = "start" | "end" | "block";
+
+const PLACEMENT_CLASS: Record<TipPlacement, string> = {
+  start: "left-0 w-56",
+  end: "right-0 w-56",
+  block: "left-0 w-full max-w-56",
+};
+
 interface DefinitionTipProps {
   label: string;
   children: string;
   testId: string;
+  placement?: TipPlacement;
 }
 
 // Hover AND keyboard-focus tooltip (the trigger is a real button), so the definition is not a
 // mouse-only affordance. The tooltip stays open while the pointer is over it (group-hover),
 // can be dismissed with Escape (WCAG 1.4.13) and is hidden with `invisible` (not display:none)
 // so the aria-describedby text stays available to screen readers.
-export function DefinitionTip({ label, children, testId }: DefinitionTipProps) {
+export function DefinitionTip({
+  label,
+  children,
+  testId,
+  placement = "start",
+}: DefinitionTipProps) {
   const tipId = useId();
   const [dismissed, setDismissed] = useState(false);
   const reset = () => setDismissed(false);
   return (
     <span
-      className="group relative inline-flex"
+      className={`group inline-flex ${placement === "block" ? "" : "relative"}`}
       onKeyDown={(event) => {
         if (event.key === "Escape") setDismissed(true);
       }}
@@ -36,7 +53,7 @@ export function DefinitionTip({ label, children, testId }: DefinitionTipProps) {
       <span
         id={tipId}
         role="tooltip"
-        className={`type-body-sm absolute top-full left-0 z-10 mt-1 w-56 rounded-sm border border-border-default bg-surface-default p-2 text-text-primary ${
+        className={`type-body-sm absolute top-full z-10 mt-1 rounded-sm border border-border-default bg-surface-default p-2 text-text-primary ${PLACEMENT_CLASS[placement]} ${
           dismissed
             ? "invisible"
             : "invisible group-focus-within:visible group-hover:visible"

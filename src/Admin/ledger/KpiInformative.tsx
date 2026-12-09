@@ -10,6 +10,8 @@ interface KpiInformativeProps {
   value: ReactNode;
   trend?: { direction: TrendDirection; text: string };
   note?: string;
+  // The backend has no previous-period value: say so instead of drawing a delta.
+  variationUnavailable?: boolean;
   testId: string;
 }
 
@@ -21,6 +23,7 @@ export function KpiInformative({
   value,
   trend,
   note,
+  variationUnavailable = false,
   testId,
 }: KpiInformativeProps) {
   return (
@@ -28,9 +31,13 @@ export function KpiInformative({
       className="flex w-55 max-w-full cursor-default flex-col gap-1.5"
       data-testid={testId}
     >
-      <div className="flex items-center gap-1.5">
+      <div className="relative flex items-center gap-1.5">
         <span className="type-label-md text-text-secondary">{label}</span>
-        <DefinitionTip label={`¿Qué es ${label}?`} testId={`${testId}-definition`}>
+        <DefinitionTip
+          label={`¿Qué es ${label}?`}
+          testId={`${testId}-definition`}
+          placement="block"
+        >
           {definition}
         </DefinitionTip>
       </div>
@@ -47,6 +54,14 @@ export function KpiInformative({
             {trend.direction === "up" ? "Sube " : "Baja "}
           </span>
           {trend.text}
+        </span>
+      )}
+      {variationUnavailable && (
+        <span
+          className="type-body-sm text-text-muted"
+          data-testid={`${testId}-variation-missing`}
+        >
+          vs. periodo anterior: No disponible aún
         </span>
       )}
       {note && <span className="type-body-sm text-text-muted">{note}</span>}

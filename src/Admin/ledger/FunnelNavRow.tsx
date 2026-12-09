@@ -11,8 +11,9 @@ interface FunnelNavRowProps {
   ratio: number;
   // Share of the first step drawn by the bar (defaults to `ratio`).
   barRatio?: number;
-  // Users lost from the previous step, shown as "−N se quedaron".
-  dropped: number;
+  // Users lost from the previous step, shown as "−N <droppedLabel>"; omit for the first step.
+  dropped?: number;
+  droppedLabel?: string;
   href: string;
   testId: string;
   // Dev catalog only: render the hover state statically.
@@ -28,6 +29,7 @@ export function FunnelNavRow({
   ratio,
   barRatio,
   dropped,
+  droppedLabel = "se quedaron",
   href,
   testId,
   previewHover = false,
@@ -54,7 +56,8 @@ export function FunnelNavRow({
           {formatPercent(ratio)}
         </span>
         <span className="type-body-sm hidden shrink-0 text-right text-status-danger-text md:block md:w-34">
-          −{formatCount(dropped)} se quedaron
+          {dropped !== undefined &&
+            `−${formatCount(dropped)} ${droppedLabel}`}
         </span>
         <NavChevron />
       </Link>

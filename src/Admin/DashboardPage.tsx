@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import AdminLayout from "@/Admin/AdminLayout";
 import { useDashboardStats } from "@/Admin/useDashboardStats";
 import { RangeSelector } from "@/Admin/RangeSelector";
-import RevenueSection from "@/Admin/RevenueSection";
-import ActivitySection from "@/Admin/ActivitySection";
+import { AdminPageHeader } from "@/Admin/AdminPageHeader";
+import { SummaryHealthBlock } from "@/Admin/SummaryHealthBlock";
+import { SummaryWeeklyActiveCard } from "@/Admin/SummaryWeeklyActiveCard";
+import { SummaryAttentionCard } from "@/Admin/SummaryAttentionCard";
+import { SummaryFunnelCard } from "@/Admin/SummaryFunnelCard";
+import { SummarySourcesCard } from "@/Admin/SummarySourcesCard";
+import { SummaryRevenueBlock } from "@/Admin/SummaryRevenueBlock";
 import TierSection from "@/Admin/TierSection";
 import RecentUsersSection from "@/Admin/RecentUsersSection";
-import FunnelSection from "@/Admin/FunnelSection";
-import AttentionSection from "@/Admin/AttentionSection";
 import EmailFeedbackSection from "@/Admin/EmailFeedbackSection";
 import { UserDetailPanel } from "@/Admin/UserDetailPanel";
 import { useSelectedUser } from "@/Admin/useAdminUrl";
@@ -16,11 +19,10 @@ import { LedgerSkeleton } from "@/Admin/ledger/LedgerSkeleton";
 import { LedgerError } from "@/Admin/ledger/LedgerError";
 
 const SKELETON_SECTIONS = [
-  { id: "revenue", title: "Ingresos" },
-  { id: "activity", title: "Actividad" },
-  { id: "funnel", title: "Embudo de usuarias" },
+  { id: "health", title: "Salud de Lila" },
   { id: "attention", title: "Requieren atención" },
-  { id: "recent-users", title: "Usuarias recientes" },
+  { id: "funnel", title: "Embudo general" },
+  { id: "revenue", title: "Ingresos" },
 ];
 
 // Figma loading frames (314:754 / 314:1472): section titles stay, rows become flat lines.
@@ -74,15 +76,18 @@ function DashboardPage() {
         className="flex min-h-full flex-col gap-12 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-16"
         data-testid="dashboard-page"
       >
-        <header className="flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-          <h1 className="type-h4-strong text-text-primary">Dashboard</h1>
-          <RangeSelector
-            value={days}
-            onChange={setDays}
-            disabled={isInitialLoading}
-            loading={isRefetching}
-          />
-        </header>
+        <AdminPageHeader
+          title="Resumen"
+          subtitle="¿Cómo va Lila? Crecimiento, activación, retención e ingresos"
+          actions={
+            <RangeSelector
+              value={days}
+              onChange={setDays}
+              disabled={isInitialLoading}
+              loading={isRefetching}
+            />
+          }
+        />
 
         <div
           aria-live="polite"
@@ -108,19 +113,19 @@ function DashboardPage() {
             counts the BE doesn't scope by `days`, so they render whenever stats loaded, even
             if the range itself had no activity. */}
         {!isInitialLoading && !error && stats && (
-          <div className="flex flex-col gap-12" data-testid="dashboard-content">
-            <RevenueSection subscriptions={stats.subscriptions} />
-            <div className="flex min-w-0 flex-col gap-12 pt-4 xl:flex-row xl:gap-20">
-              <div className="min-w-0 flex-1 xl:max-w-180">
-                <ActivitySection stats={stats} />
-              </div>
-              <div className="min-w-0 md:max-w-79 xl:w-79 xl:shrink-0">
-                <TierSection profileTiers={stats.profileTiers} />
-              </div>
+          <div className="flex flex-col gap-10" data-testid="dashboard-content">
+            <SummaryHealthBlock stats={stats} />
+            <div className="grid min-w-0 gap-6 xl:grid-cols-[3fr_2fr]">
+              <SummaryWeeklyActiveCard />
+              <SummaryAttentionCard hrefFor={hrefFor} />
             </div>
-            <div className="grid min-w-0 gap-12 xl:grid-cols-2 xl:gap-16">
-              <FunnelSection stats={stats} />
-              <AttentionSection hrefFor={hrefFor} />
+            <div className="grid min-w-0 gap-6 xl:grid-cols-[3fr_2fr]">
+              <SummaryFunnelCard stats={stats} />
+              <SummarySourcesCard />
+            </div>
+            <SummaryRevenueBlock stats={stats} />
+            <div className="min-w-0 md:max-w-79">
+              <TierSection profileTiers={stats.profileTiers} />
             </div>
             <RecentUsersSection hrefFor={hrefFor} selectedUserId={userId} />
           </div>

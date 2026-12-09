@@ -19,6 +19,7 @@ export function StatusDot({
         STATUS_DOT_CLASSES[variant],
         className,
       )}
+      data-status={variant}
       aria-hidden="true"
     />
   );

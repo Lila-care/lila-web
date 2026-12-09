@@ -5,6 +5,8 @@ import { STATUS_LABELS, type StatusVariant } from "@/Admin/ledger/statusVariants
 
 interface KpiNavigableProps {
   status: StatusVariant;
+  // Overrides the status name when the card counts a group ("Pagos vencidos").
+  label?: string;
   value: string;
   description: string;
   // Where the card leads, written out ("Ver usuarios").
@@ -20,6 +22,7 @@ interface KpiNavigableProps {
 // (index.css has an unlayered `a:hover { color }`).
 export function KpiNavigable({
   status,
+  label,
   value,
   description,
   destinationLabel,
@@ -37,7 +40,7 @@ export function KpiNavigable({
       <span className="flex items-center justify-between gap-2">
         <span className="type-body-md flex min-w-0 items-center gap-2 leading-5! text-text-primary">
           <StatusDot variant={status} />
-          {STATUS_LABELS[status]}
+          {label ?? STATUS_LABELS[status]}
         </span>
         <NavChevron />
       </span>

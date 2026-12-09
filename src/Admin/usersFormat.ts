@@ -166,3 +166,9 @@ export function describeCycleReports(count: number): string {
 export function describeTiers(tiers: string[]): string {
   return tiers.length === 0 ? "Sin tiers aún" : tiers.join(", ");
 }
+
+// Right-hand time of an attention row: when the stall started to matter — the last onboarding
+// progress, else the last activity, else the signup.
+export function attentionReferenceTime(user: DashboardUserListItemDto): string {
+  return user.onboarding?.updatedAt ?? user.lastActivityAt ?? user.createdAt;
+}

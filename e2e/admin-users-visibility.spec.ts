@@ -169,7 +169,7 @@ async function expectNoHorizontalOverflow(page: Page, width: number) {
 }
 
 test.describe("Dashboard v3 — embudo y atención", () => {
-  test("embudo — 7 pasos con % del paso anterior y link al filtro por etapa", async ({
+  test("embudo — 3 pasos con % del paso anterior y link al filtro por etapa", async ({
     page,
   }) => {
     await seedAuthToken(page);
@@ -183,97 +183,70 @@ test.describe("Dashboard v3 — embudo y atención", () => {
     await page.goto(`${BASE_URL}/admin/dashboard`);
 
     await expect(page.getByTestId("funnel-section")).toBeVisible();
-    await expect(page.locator('[data-testid^="funnel-row-"]:not([data-testid$="-count"])')).toHaveCount(7);
-    await expect(page.getByTestId("funnel-row-confirmed")).toContainText("80 %");
-    await expect(page.getByTestId("funnel-row-registered-count")).toHaveText("100");
-    await expect(page.getByTestId("funnel-footnote")).toContainText(
-      "% sobre el paso anterior. Tocá una fila para ver esas usuarias.",
+    await expect(page.locator('[data-testid^="funnel-row-"]')).toHaveCount(3);
+    await expect(page.getByTestId("funnel-row-registered")).toContainText("100 %");
+    await expect(page.getByTestId("funnel-row-onboardingCompleted")).toContainText("40 %");
+    await expect(page.getByTestId("funnel-row-onboardingCompleted")).toContainText(
+      "−60 no se activaron",
     );
-    await expect(page.getByTestId("funnel-footnote")).toContainText(
-      "filtra por la etapa en la que está hoy la usuaria",
+    await expect(page.getByTestId("funnel-row-activeSubscription")).toContainText(
+      "Suscriptoras",
     );
     await expect(
-      page.getByRole("heading", { name: "Embudo de usuarias" }),
+      page.getByRole("heading", { name: "Embudo general" }),
     ).toBeVisible();
     await expect(page.getByTestId("funnel-section")).toContainText(
-      /Registradas en \d+ días/,
-    );
-    await expect(page.getByTestId("funnel-row-registered")).toContainText("—");
-    await expect(page.getByTestId("funnel-row-activeSubscription")).toContainText(
-      "Suscripción activa",
+      /Registradas en los últimos \d+ días/,
     );
 
-    await page.getByTestId("funnel-row-onboardingStarted").getByRole("link").click();
+    await page.getByTestId("funnel-row-onboardingCompleted").getByRole("link").click();
 
     await expect(page).toHaveURL(
-      /\/admin\/users\?stage=onboarding_in_progress&from=2026-09-09&to=2026-10-08/,
+      /\/admin\/users\?stage=onboarding_completed&from=2026-09-09&to=2026-10-08/,
     );
     await expect(page.getByTestId("user-row")).toHaveCount(1);
     expect(listRequests.at(-1)?.searchParams.get("stage")).toBe(
-      "onboarding_in_progress",
+      "onboarding_completed",
     );
     expect(listRequests.at(-1)?.searchParams.get("from")).toBe("2026-09-09");
     // El select de etapa refleja el filtro (estado "aplicado").
     await expect(page.getByTestId("users-stage-filter")).toContainText(
-      "Onboarding en curso",
+      "Onboarding completo",
     );
   });
 
-  test("KPIs clickeables — Nuevas usuarias (from/to) y Usuarias activas (activeInRange)", async ({
+  test("Embudo — Registradas lleva a Usuarias con el rango (from/to)", async ({
     page,
   }) => {
     await seedAuthToken(page);
     await mockDashboard(page);
-    const listRequests: URL[] = [];
-    await page.route(isUsersList, (route) => {
-      listRequests.push(new URL(route.request().url()));
-      return fulfillJson(route, page1([buildUser()]));
-    });
-
-    await page.goto(`${BASE_URL}/admin/dashboard`);
-    await page.getByTestId("kpi-row-active-users-link").click();
-
-    await expect(page).toHaveURL(
-      /\/admin\/users\?from=2026-09-09&to=2026-10-08&activeInRange=true/,
+    await page.route(isUsersList, (route) =>
+      fulfillJson(route, page1([buildUser()])),
     );
-    await expect(page.getByTestId("user-row")).toHaveCount(1);
-    expect(listRequests.at(-1)?.searchParams.get("activeInRange")).toBe("true");
 
     await page.goto(`${BASE_URL}/admin/dashboard`);
-    await page.getByTestId("kpi-row-new-users-link").click();
+    await page.getByTestId("funnel-row-registered").getByRole("link").click();
     await expect(page).toHaveURL(/\/admin\/users\?from=2026-09-09&to=2026-10-08$/);
+    await expect(page.getByTestId("user-row")).toHaveCount(1);
   });
 
-  test("nota de retención y definición de 'activa' accesible por foco", async ({
+  test("definición de 'activa' accesible por foco (KPIs informativos, sin enlace)", async ({
     page,
   }) => {
     await seedAuthToken(page);
     await mockDashboard(page);
     await page.goto(`${BASE_URL}/admin/dashboard`);
 
-    await expect(page.getByTestId("retention-note")).toHaveText(
-      "Incluye 3 cuentas sin confirmar",
-    );
-    // Retention note sits right under the Retention row; definitions line at the foot.
-    const retentionRow = page.getByTestId("kpi-row-retention");
-    await expect(retentionRow.locator("xpath=following-sibling::li[1]")).toHaveAttribute(
-      "data-testid",
-      "retention-note",
-    );
-    await expect(page.getByTestId("activity-definitions")).toHaveText(
-      "Activa: escribió a Lila o registró un ciclo en el rango. Retención: nuevas usuarias que volvieron después de registrarse.",
-    );
-    await expect(page.getByTestId("kpi-row-new-users-link")).toHaveText("Nuevas usuarias ›");
-    await expect(page.getByTestId("kpi-row-active-users-link")).toHaveText("Usuarias activas ›");
-    await expect(page.getByTestId("active-users-definition")).toBeHidden();
-    await page.getByTestId("active-users-definition-trigger").focus();
-    await expect(page.getByTestId("active-users-definition")).toContainText(
-      "escribió a Lila o registró un ciclo en el rango",
+    await expect(page.getByTestId("kpi-active-users").getByRole("link")).toHaveCount(0);
+    await expect(page.getByTestId("kpi-active-users-definition")).toBeHidden();
+    await page.getByTestId("kpi-active-users-definition-trigger").focus();
+    await expect(page.getByTestId("kpi-active-users-definition")).toContainText(
+      "escribieron a Lila o registraron un ciclo",
     );
     // WCAG 1.4.13: Escape descarta el tooltip sin mover el foco.
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("active-users-definition")).toBeHidden();
-    await expect(page.getByTestId("active-users-definition-trigger")).toBeFocused();
+    await expect(page.getByTestId("kpi-active-users-definition")).toBeHidden();
+    await expect(page.getByTestId("kpi-active-users-definition-trigger")).toBeFocused();
   });
 
   test("atención → detalle — razones en español, pista de typo y panel con 'Se detuvo acá'", async ({
@@ -310,13 +283,13 @@ test.describe("Dashboard v3 — embudo y atención", () => {
     await expect(rows.nth(1)).toContainText("¿posible error de tipeo?");
     await expect(rows.nth(2)).toContainText("Abrió el pago pero no lo completó (2 intentos)");
     await expect(page.getByTestId("attention-section")).not.toContainText("onboarding_stalled");
-    // Marker per reason (Figma): stalled = half, unconfirmed = ring, checkout = half.
-    await expect(rows.nth(0).getByTestId("stage-marker-half")).toBeVisible();
-    await expect(rows.nth(1).getByTestId("stage-marker-ring")).toBeVisible();
-    await expect(rows.nth(2).getByTestId("stage-marker-half")).toBeVisible();
-    // "Ver todas ›" lives under the list, not in the header; no invented total.
-    await expect(page.getByTestId("attention-view-all")).toHaveText("Ver todas ›");
-    await expect(page.getByTestId("attention-section")).toContainText("3 usuarias");
+    // Status dot per reason: stalled = onboarding, unconfirmed = unconfirmed, checkout = at_risk.
+    await expect(rows.nth(0).locator('[data-status="onboarding"]')).toHaveCount(1);
+    await expect(rows.nth(1).locator('[data-status="unconfirmed"]')).toHaveCount(1);
+    await expect(rows.nth(2).locator('[data-status="at_risk"]')).toHaveCount(1);
+    // "Ver todas →" lives under the list; the total is not invented (BE returns only the first N).
+    await expect(page.getByTestId("attention-view-all")).toHaveText("Ver todas →");
+    await expect(page.getByTestId("attention-section")).toContainText("Las primeras 3");
 
     await rows.nth(0).getByRole("link").click();
 
@@ -415,7 +388,7 @@ test.describe("Dashboard v3 — embudo y atención", () => {
       const funnel = await page.getByTestId("funnel-section").boundingBox();
       const attention = await page.getByTestId("attention-section").boundingBox();
       expect(funnel && attention).toBeTruthy();
-      if (funnel && attention) expect(attention.y).toBeGreaterThan(funnel.y + funnel.height - 1);
+      if (funnel && attention) expect(funnel.y).toBeGreaterThan(attention.y + attention.height - 1);
       await expectNoHorizontalOverflow(page, width);
     }
   });
