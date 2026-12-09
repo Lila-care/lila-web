@@ -1,0 +1,76 @@
+import { Link } from "wouter";
+import { MissingValue } from "@/Admin/ledger/MissingValue";
+import { NavChevron } from "@/Admin/ledger/NavChevron";
+import { StatusBadge } from "@/Admin/ledger/StatusBadge";
+import { StatusDot } from "@/Admin/ledger/StatusDot";
+import { StepDashes } from "@/Admin/ledger/StepDashes";
+import { NAV_ROW_STATE_CLASS } from "@/Admin/ledger/navigableStyles";
+import {
+  USERS_TABLE_COLUMNS,
+  USERS_TABLE_MIN_WIDTH,
+} from "@/Admin/ledger/ledgerColumns";
+import type { StatusVariant } from "@/Admin/ledger/statusVariants";
+
+interface UsersTableRowProps {
+  email: string;
+  // Second line under the email ("Premium · desde el 5 oct").
+  subtitle: string;
+  status: StatusVariant;
+  onboardingDone: number;
+  onboardingTotal: number;
+  adherence: string;
+  lastActivity: string;
+  // Pending contact shows an amber dot + the label; null = no data (dash).
+  contactPending: string | null;
+  href: string;
+  testId: string;
+}
+
+// Figma Tabla/Fila usuaria (1212:3): email over subtitle | badge | step dashes | adherence |
+// last activity | contact | chevron. One <a> per row (never onClick on a <tr>/<div>), so it
+// is a div grid rather than a <table>.
+export function UsersTableRow({
+  email,
+  subtitle,
+  status,
+  onboardingDone,
+  onboardingTotal,
+  adherence,
+  lastActivity,
+  contactPending,
+  href,
+  testId,
+}: UsersTableRowProps) {
+  return (
+    <li className="border-b border-border-default" data-testid={testId}>
+      <Link
+        href={href}
+        className={`grid ${USERS_TABLE_COLUMNS} ${USERS_TABLE_MIN_WIDTH} h-15 items-center gap-x-3 px-4 ${NAV_ROW_STATE_CLASS}`}
+      >
+        <span className="flex min-w-0 flex-col">
+          <span className="type-body-md truncate font-medium text-text-primary">
+            {email}
+          </span>
+          <span className="type-body-sm truncate text-text-muted">
+            {subtitle}
+          </span>
+        </span>
+        <StatusBadge variant={status} />
+        <StepDashes done={onboardingDone} total={onboardingTotal} />
+        <span className="type-body-sm text-text-secondary">{adherence}</span>
+        <span className="type-body-sm text-text-secondary">{lastActivity}</span>
+        <span className="type-body-sm flex items-center gap-2 text-text-secondary">
+          {contactPending ? (
+            <>
+              <StatusDot variant="at_risk" />
+              {contactPending}
+            </>
+          ) : (
+            <MissingValue />
+          )}
+        </span>
+        <NavChevron />
+      </Link>
+    </li>
+  );
+}

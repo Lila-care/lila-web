@@ -23,15 +23,46 @@
      rgba(77,54,79,0.4)). El paquete no tiene token de overlay; los modales del chat usan
      bg-black/60 hardcodeado. */
   --overlay-scrim: rgba(77, 54, 79, 0.4);
+
+  /*
+   * Estado/Badge (Figma fAVj1toZn8nIMNc2GBblKY, 1212:3 Componentes). Valores leídos de la
+   * captura del frame: el archivo no publica variables para estos colores. Activa usa
+   * --teal-700 en el texto; Inactiva usa text-muted/text-secondary sobre surface-muted;
+   * En onboarding usa --brand-purple sobre surface-brand-light.
+   */
+  --status-success-dot: #22c55e;
+  --status-success-bg: #f0fdf4;
+  --status-warning-dot: #f59e0b;
+  --status-warning-bg: #fffbeb;
+  --status-warning-text: #b45309;
+  --status-info-dot: #3b82f6;
+  --status-info-bg: #eff6ff;
+  --status-info-text: #3b82f6;
+  --status-danger-dot: #fb3640;
+  --status-danger-bg: #fef2f2;
+  --status-danger-text: #fb3640;
+  --status-onboarding-text: #6c4a91;
 }
 
-/* PENDING design-token-sync approval — mover a @lila-care/design-system tokens.css cuando se apruebe */
+/* PENDING design-token-sync approval — mover a @lila-care/design-system tokens.css cuando se apruebe (incluye los --status-*) */
 @theme inline {
   --color-teal-700: var(--teal-700);
   --color-teal-500: var(--teal-500);
   --color-border-strong: var(--border-strong);
   --color-overlay-scrim: var(--overlay-scrim);
   --radius-xs: var(--radius-xs);
+  --color-status-success-dot: var(--status-success-dot);
+  --color-status-success-bg: var(--status-success-bg);
+  --color-status-warning-dot: var(--status-warning-dot);
+  --color-status-warning-bg: var(--status-warning-bg);
+  --color-status-warning-text: var(--status-warning-text);
+  --color-status-info-dot: var(--status-info-dot);
+  --color-status-info-bg: var(--status-info-bg);
+  --color-status-info-text: var(--status-info-text);
+  --color-status-danger-dot: var(--status-danger-dot);
+  --color-status-danger-bg: var(--status-danger-bg);
+  --color-status-danger-text: var(--status-danger-text);
+  --color-status-onboarding-text: var(--status-onboarding-text);
 }
 
 /*
@@ -107,4 +138,28 @@
   font-size: 13px;
   line-height: 20px;
   font-weight: 600;
+}
+
+/*
+ * KPI/Navegable y Estado/Badge (Figma 1212:3) — PENDING design-token-sync approval. KPI value
+ * = Poppins SemiBold 28 (mismo tamaño que type-h2, que no fija familia); label = Inter Medium
+ * 12; encabezado de tabla = Inter SemiBold 11 con tracking 0.44px.
+ */
+@utility type-kpi-value {
+  font-family: Poppins, system-ui, sans-serif;
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+}
+@utility type-label-md {
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+@utility type-table-head {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.44px;
+  text-transform: uppercase;
 }
