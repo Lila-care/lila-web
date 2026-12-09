@@ -1,0 +1,11 @@
+{
+  "seeded_at": "2026-12-09",
+  "sources": [
+    "agents/memory/lila-web.md",
+    "agents/memory/qa-findings.md",
+    "agents/prompts/figma-tour-navegacion-lila.md",
+    "agents/prompts/implement-home-period-flow-lila-client.md",
+    "agents/prompts/lila-onboarding-reset-product-user.md",
+    "agents/prompts/lila-store-billing-contract.md"
+  ]
+}
