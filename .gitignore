@@ -33,7 +33,6 @@ tsconfig.*.tsbuildinfo
 package-lock.json
 
 # Serena MCP
-.serena/
 
 # Playwright
 test-results/
