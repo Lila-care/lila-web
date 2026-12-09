@@ -18,8 +18,11 @@ interface UsersTableRowProps {
   status: StatusVariant;
   onboardingDone: number;
   onboardingTotal: number;
-  adherence: string;
-  lastActivity: string;
+  // Text next to the dashes; defaults to "<done> de <total>".
+  onboardingLabel?: string;
+  // null = the backend has no value: shown as a dash.
+  adherence: string | null;
+  lastActivity: string | null;
   // Pending contact shows an amber dot + the label; null = no data (dash).
   contactPending: string | null;
   href: string;
@@ -37,6 +40,7 @@ export function UsersTableRow({
   status,
   onboardingDone,
   onboardingTotal,
+  onboardingLabel,
   adherence,
   lastActivity,
   contactPending,
@@ -45,7 +49,7 @@ export function UsersTableRow({
   previewHover = false,
 }: UsersTableRowProps) {
   return (
-    <li className="border-b border-border-default last:border-b-0" data-testid={testId}>
+    <li className="relative border-b border-border-default last:border-b-0" data-testid={testId}>
       <Link
         href={href}
         data-preview={previewHover ? "hover" : undefined}
@@ -59,11 +63,28 @@ export function UsersTableRow({
             {subtitle}
           </span>
         </span>
-        <StatusBadge variant={status} />
-        <StepDashes done={onboardingDone} total={onboardingTotal} />
-        <span className="type-body-sm text-text-secondary">{adherence}</span>
-        <span className="type-body-sm text-text-secondary">{lastActivity}</span>
+        <span className="flex min-w-0">
+          <span className="sr-only">Estado: </span>
+          <StatusBadge variant={status} />
+        </span>
+        <span className="flex min-w-0">
+          <span className="sr-only">Onboarding: </span>
+          <StepDashes
+            done={onboardingDone}
+            total={onboardingTotal}
+            label={onboardingLabel}
+          />
+        </span>
+        <span className="type-body-sm text-text-secondary">
+          <span className="sr-only">Adherencia: </span>
+          {adherence ?? <MissingValue />}
+        </span>
+        <span className="type-body-sm text-text-secondary">
+          <span className="sr-only">Última actividad: </span>
+          {lastActivity ?? <MissingValue />}
+        </span>
         <span className="type-body-sm flex items-center gap-2 text-text-secondary">
+          <span className="sr-only">Contacto: </span>
           {contactPending ? (
             <>
               <StatusDot variant="at_risk" />

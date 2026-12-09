@@ -8,6 +8,7 @@ import {
   fetchUsers,
 } from "@/api/users";
 import type { UsersFilters } from "@/Admin/usersFilters";
+import { activityQuery } from "@/Admin/usersStates";
 
 export const USERS_PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -30,7 +31,7 @@ function useDebounced<T>(value: T, delayMs: number): T {
 export function useUsers(filters: UsersFilters) {
   const { token } = useAuth();
   const search = useDebounced(filters.search, SEARCH_DEBOUNCE_MS);
-  const { stage, from, to, activeInRange, sort, order, page } = filters;
+  const { stage, activity, from, to, activeInRange, sort, order, page } = filters;
   const [data, setData] = useState<DashboardUserListItemDto[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -43,6 +44,10 @@ export function useUsers(filters: UsersFilters) {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
+    // An activity window replaces the registration range: the BE has one from/to pair.
+    const dates = activity
+      ? activityQuery(activity)
+      : { from: from || undefined, to: to || undefined, activeInRange };
     fetchUsers(
       token,
       {
@@ -50,9 +55,7 @@ export function useUsers(filters: UsersFilters) {
         limit: USERS_PAGE_SIZE,
         search: search || undefined,
         stage: stage || undefined,
-        from: from || undefined,
-        to: to || undefined,
-        activeInRange,
+        ...dates,
         sort,
         order,
       },
@@ -73,7 +76,7 @@ export function useUsers(filters: UsersFilters) {
     // A newer filter selection aborts the previous request, so a stale response can never
     // overwrite a fresher one.
     return () => controller.abort();
-  }, [token, search, stage, from, to, activeInRange, sort, order, page, reloadToken]);
+  }, [token, search, stage, activity, from, to, activeInRange, sort, order, page, reloadToken]);
 
   const refetch = useCallback(() => setReloadToken((t) => t + 1), []);
 

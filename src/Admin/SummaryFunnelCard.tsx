@@ -64,7 +64,7 @@ export function SummaryFunnelCard({ stats }: { stats: DashboardStatsDto }) {
                 testId={step.testId}
                 label={step.label}
                 count={step.count}
-                ratio={previous === null ? 1 : previous > 0 ? step.count / previous : 0}
+                ratio={previous === null ? 1 : previous > 0 ? step.count / previous : null}
                 barRatio={step.count / registered}
                 dropped={previous === null ? undefined : Math.max(previous - step.count, 0)}
                 droppedLabel={DROP_LABELS[index]}

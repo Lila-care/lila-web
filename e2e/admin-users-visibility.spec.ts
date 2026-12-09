@@ -41,6 +41,12 @@ const isAttention = (url: URL) =>
 const isUserDetail = (url: URL) =>
   /^\/admin\/dashboard\/users\/(?!recent$|attention$)[^/]+$/.test(url.pathname);
 
+// The page also asks for one-row pages (limit=1) to count each state; only the list's own
+// requests (limit=20) are tracked here.
+function recordListPage(requests: URL[], url: URL) {
+  if (url.searchParams.get("limit") === "20") requests.push(url);
+}
+
 const RANGE = { days: 30, from: "2026-09-09", to: "2026-10-08" };
 
 function buildStats(overrides: Record<string, unknown> = {}) {
@@ -176,7 +182,7 @@ test.describe("Dashboard v3 — embudo y atención", () => {
     await mockDashboard(page);
     const listRequests: URL[] = [];
     await page.route(isUsersList, (route) => {
-      listRequests.push(new URL(route.request().url()));
+      recordListPage(listRequests, new URL(route.request().url()));
       return fulfillJson(route, page1([buildUser()]));
     });
 
@@ -417,12 +423,13 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
 
     const rows = page.getByTestId("user-row");
     await expect(rows).toHaveCount(3);
-    await expect(rows.nth(0).getByTestId("user-row-stage")).toHaveText("Con plan");
-    await expect(rows.nth(1).getByTestId("user-row-stage")).toHaveText("Onboarding en pregunta 3 de 18");
+    await expect(rows.nth(0).getByTestId("status-badge-active")).toHaveText("Activa");
+    await expect(rows.nth(1).getByTestId("status-badge-onboarding")).toHaveText("En onboarding");
+    await expect(rows.nth(1)).toContainText("3 de 18");
     await expect(rows.nth(2)).toContainText("Sin email");
-    await expect(rows.nth(2).getByTestId("user-row-stage")).toHaveText("Sin confirmar");
+    await expect(rows.nth(2).getByTestId("status-badge-unconfirmed")).toHaveText("Sin confirmar");
     await expect(page.getByTestId("users-list")).not.toContainText("onboarding_in_progress");
-    await expect(page.getByTestId("users-count")).toHaveText("3 usuarias");
+    await expect(page.getByTestId("users-count")).toHaveText("Mostrando 1–3 de 3");
     // Una sola cosa focusable por fila.
     await expect(rows.nth(0).locator("a, button")).toHaveCount(1);
   });
@@ -431,7 +438,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     await seedAuthToken(page);
     const requests: URL[] = [];
     await page.route(isUsersList, (route) => {
-      requests.push(new URL(route.request().url()));
+      recordListPage(requests, new URL(route.request().url()));
       return fulfillJson(route, page1([buildUser()]));
     });
 
@@ -458,7 +465,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     await seedAuthToken(page);
     const requests: URL[] = [];
     await page.route(isUsersList, (route) => {
-      requests.push(new URL(route.request().url()));
+      recordListPage(requests, new URL(route.request().url()));
       return fulfillJson(route, page1([buildUser()]));
     });
     await page.goto(`${BASE_URL}/admin/users`);
@@ -508,7 +515,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     const requests: URL[] = [];
     await page.route(isUsersList, (route) => {
       const url = new URL(route.request().url());
-      requests.push(url);
+      recordListPage(requests, url);
       return fulfillJson(route, { ...page1([buildUser()], 45, 3), page: Number(url.searchParams.get("page")) });
     });
     await page.goto(`${BASE_URL}/admin/users`);
@@ -597,7 +604,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     await expect(page.getByTestId("user-panel-not-found")).toHaveText("No encontramos a esta usuaria.");
   });
 
-  test("viewport 375 — filas apiladas de dos líneas, panel a pantalla completa, sin overflow", async ({ page }) => {
+  test("viewport 375 — la tabla se desplaza dentro de su contenedor, panel a pantalla completa, sin overflow", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedAuthToken(page);
     await page.route(isUsersList, (route) =>
@@ -608,16 +615,13 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
 
     const row = page.getByTestId("user-row");
     await expect(row).toHaveCount(1);
-    await expect(row).toContainText("2 conv. · 1 reporte");
-    const email = await row.getByText("una-direccion", { exact: false }).boundingBox();
-    const stage = await row.getByTestId("user-row-stage").boundingBox();
-    expect(email && stage).toBeTruthy();
-    if (email && stage) expect(stage.y).toBeGreaterThan(email.y);
-    await expect(page.getByTestId("users-sort-email")).toBeHidden();
-    await expect(page.getByTestId("user-row-stage")).toHaveAttribute(
-      "title",
-      "Onboarding en pregunta 7 de 18",
-    );
+    await expect(row).toContainText("7 de 18");
+    const scroller = page.getByTestId("users-table-scroll");
+    const { scrollWidth, clientWidth } = await scroller.evaluate((el) => ({
+      scrollWidth: el.scrollWidth,
+      clientWidth: el.clientWidth,
+    }));
+    expect(scrollWidth).toBeGreaterThan(clientWidth);
     await expectNoHorizontalOverflow(page, 375);
 
     await row.getByRole("link").click();
@@ -627,27 +631,6 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     expect(box?.width).toBeGreaterThanOrEqual(374);
     await expect(page.getByTestId("user-panel-timeline")).toBeVisible();
     await expectNoHorizontalOverflow(page, 375);
-  });
-
-  test("filas apiladas — pluraliza reportes (0, 1, N)", async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 });
-    await seedAuthToken(page);
-    await page.route(isUsersList, (route) =>
-      fulfillJson(
-        route,
-        page1([
-          buildUser({ userId: "a", conversations: 1, cycleReports: 0 }),
-          buildUser({ userId: "b", conversations: 1, cycleReports: 1 }),
-          buildUser({ userId: "c", conversations: 1, cycleReports: 3 }),
-        ]),
-      ),
-    );
-    await page.goto(`${BASE_URL}/admin/users`);
-    const rows = page.getByTestId("user-row");
-    await expect(rows.nth(0)).toContainText("1 conv. · 0 reportes");
-    await expect(rows.nth(1)).toContainText("1 conv. · 1 reporte");
-    await expect(rows.nth(1)).not.toContainText("1 reportes");
-    await expect(rows.nth(2)).toContainText("1 conv. · 3 reportes");
   });
 
   test("panel — primer render muestra el skeleton, no un panel vacío", async ({ page }) => {
@@ -671,7 +654,6 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     await page.goto(`${BASE_URL}/admin/users`);
 
     await expect(page.getByTestId("user-row")).toHaveCount(1);
-    await expect(page.getByTestId("users-sort-email")).toBeHidden();
     await expectNoHorizontalOverflow(page, 768);
 
     await page.getByTestId("user-row").getByRole("link").click();
@@ -679,24 +661,22 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     expect(box?.width).toBeGreaterThanOrEqual(767);
   });
 
-  test("viewport 1440 — columnas completas, ordenar por columna y panel lateral de 440px", async ({ page }) => {
+  test("viewport 1440 — ordenar desde el select y panel lateral de 440px", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedAuthToken(page);
     const requests: URL[] = [];
     await page.route(isUsersList, (route) => {
-      requests.push(new URL(route.request().url()));
+      recordListPage(requests, new URL(route.request().url()));
       return fulfillJson(route, page1([buildUser({ userId: "u1" })]));
     });
     await page.route(isUserDetail, (route) => fulfillJson(route, buildDetail({ userId: "u1" })));
     await page.goto(`${BASE_URL}/admin/users`);
 
-    await expect(page.getByTestId("users-sort-createdAt")).toBeVisible();
-    await expect(
-      page.getByRole("columnheader", { name: /Registrada/ }),
-    ).toHaveAttribute("aria-sort", "descending");
-    await page.getByTestId("users-sort-conversations").click();
+    await expect(page.getByTestId("users-table-header")).toBeVisible();
+    await page.getByTestId("users-sort").click();
+    await page.getByRole("option", { name: "Más conversaciones" }).click();
     await expect(page).toHaveURL(/sort=conversations/);
-    expect(requests.at(-1)?.searchParams.get("sort")).toBe("conversations");
+    await expect.poll(() => requests.at(-1)?.searchParams.get("sort")).toBe("conversations");
     expect(requests.at(-1)?.searchParams.get("order")).toBe("desc");
 
     await page.getByTestId("user-row").getByRole("link").click();
@@ -707,29 +687,30 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
   });
 });
 
-test.describe("Usuarias — breadcrumb", () => {
-  test("breadcrumb 'Dashboard › Usuarias' con filtros, link navega al dashboard", async ({ page }) => {
+test.describe("Usuarias — breadcrumb de la vista por estado", () => {
+  test("breadcrumb '← Usuarias / Sin confirmar', el link vuelve a la lista completa", async ({ page }) => {
     await seedAuthToken(page);
     await mockDashboard(page);
     await page.route(isUsersList, (route) => fulfillJson(route, page1([buildUser()])));
 
-    await page.goto(`${BASE_URL}/admin/users?stage=subscribed`);
+    await page.goto(`${BASE_URL}/admin/users?stage=unconfirmed`);
     const nav = page.getByRole("navigation", { name: "Breadcrumb" });
     await expect(nav).toBeVisible();
-    await expect(nav).toHaveText(/Dashboard\s*›\s*Usuarias/);
-    await expect(nav.locator('[aria-current="page"]')).toHaveText("Usuarias");
+    await expect(nav).toHaveText(/← Usuarias\s*\/\s*Sin confirmar/);
+    await expect(nav.locator('[aria-current="page"]')).toHaveText("Sin confirmar");
 
-    await nav.getByRole("link", { name: "Dashboard" }).click();
-    await expect(page).toHaveURL(/\/admin\/dashboard$/);
+    await nav.getByRole("link", { name: "← Usuarias" }).click();
+    await expect(page).toHaveURL(/\/admin\/users$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Usuarias" })).toBeVisible();
   });
 
-  test("breadcrumb a 375px sin overflow horizontal", async ({ page }) => {
+  test("vista por estado a 375px sin overflow horizontal", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedAuthToken(page);
     await page.route(isUsersList, (route) => fulfillJson(route, page1([buildUser()])));
 
-    await page.goto(`${BASE_URL}/admin/users`);
-    await expect(page.getByTestId("breadcrumb")).toBeVisible();
+    await page.goto(`${BASE_URL}/admin/users?stage=unconfirmed`);
+    await expect(page.getByTestId("users-breadcrumb")).toBeVisible();
     await expectNoHorizontalOverflow(page, 375);
   });
 });
