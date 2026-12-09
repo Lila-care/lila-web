@@ -15,6 +15,8 @@
   --teal-700: #0b7562;
   --radius-xs: 4px;
   --border-strong: #957ba3;
+  /* border/subtle — borde derecho del sidebar del admin (Figma 1213:15). */
+  --border-subtle: #c7a8e8;
   /* teal/500 — íconos del nav (activos e inactivos) y marca de item activo. Estaba en KAN-30
      y producto la sacó del paquete (ver comentario de --nav-icon-default en tokens.css); el
      Ledger la vuelve a usar, así que tampoco está aprobada todavía. */
@@ -49,6 +51,7 @@
   --color-teal-700: var(--teal-700);
   --color-teal-500: var(--teal-500);
   --color-border-strong: var(--border-strong);
+  --color-border-subtle: var(--border-subtle);
   --color-overlay-scrim: var(--overlay-scrim);
   --radius-xs: var(--radius-xs);
   --color-status-success-dot: var(--status-success-dot);
@@ -162,4 +165,24 @@
   font-weight: 600;
   letter-spacing: 0.44px;
   text-transform: uppercase;
+}
+
+/*
+ * Shell del admin v2 (Figma 1213:15 / 1213:14) — PENDING design-token-sync approval.
+ * type-nav-group: etiqueta de grupo del sidebar (DM Sans Medium 10/14, tracking 0.8).
+ * bg-admin-glow: brillo suave de la esquina superior derecha del área principal.
+ */
+@utility type-nav-group {
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 500;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+@utility bg-admin-glow {
+  background-image: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--brand-primary) 9%, transparent),
+    transparent
+  );
 }

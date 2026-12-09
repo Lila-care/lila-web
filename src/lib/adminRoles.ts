@@ -59,3 +59,12 @@ export function canSeeAdminSection(
   if (!isMedicalReviewerOnly(roles)) return true;
   return sectionPath === CONTENT_HOME_PATH;
 }
+
+// Readable role for the sidebar user chip. Only roles this module already knows; admin wins
+// when the user holds both. Null when the session carries none of them (the chip then omits
+// the line instead of inventing a role).
+export function adminRoleLabel(roles: readonly string[]): string | null {
+  if (hasAdminRole(roles)) return "Administradora";
+  if (hasMedicalReviewerRole(roles)) return "Revisora médica";
+  return null;
+}

@@ -1,4 +1,5 @@
 import { ReactNode, useState } from "react";
+import { AdminPageHeader } from "@/Admin/AdminPageHeader";
 import { AttentionNavRow } from "@/Admin/ledger/AttentionNavRow";
 import { CohortCell } from "@/Admin/ledger/CohortCell";
 import { FilterChip } from "@/Admin/ledger/FilterChip";
@@ -250,6 +251,15 @@ export default function ComponentCatalogPage() {
             </ul>
           </Box>
         </section>
+
+        <div className="w-full min-w-0" data-testid="catalog-page-header">
+          <AdminPageHeader
+            title="Resumen"
+            headingLevel="h2"
+            subtitle="¿Cómo va Lila? Crecimiento, activación, retención e ingresos"
+            actions={<button type="button" className="type-body-sm">30 días</button>}
+          />
+        </div>
       </div>
     </main>
   );

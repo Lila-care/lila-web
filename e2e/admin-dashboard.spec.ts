@@ -354,13 +354,13 @@ test.describe("Admin layout — sidebar / rail / tab bar", () => {
       "page",
     );
 
-    await page.getByRole("link", { name: "Reportes" }).click();
+    await page.getByRole("link", { name: "Registros de ciclo" }).click();
     await expect(page.getByTestId("reports-page")).toBeVisible();
 
     await page.getByRole("link", { name: "Formularios" }).click();
     await expect(page.getByTestId("forms-page")).toBeVisible();
 
-    await page.getByRole("link", { name: "Dashboard" }).click();
+    await page.getByRole("link", { name: "Resumen" }).click();
     await expect(page.getByTestId("dashboard-page")).toBeVisible();
     await expect(page.getByTestId("logout-button")).toBeVisible();
 
@@ -379,12 +379,14 @@ test.describe("Admin layout — sidebar / rail / tab bar", () => {
       expect(admin.y).toBeLessThan(lila.y + lila.height);
     }
 
-    // Íconos del nav en teal-500 tanto activos como inactivos.
-    for (const id of ["dashboard", "users"]) {
-      await expect(
-        page.getByTestId(`nav-item-${id}`).locator("svg"),
-      ).toHaveCSS("color", "rgb(19, 196, 163)");
-    }
+    // Sidebar v2 (KAN-221, Figma 1213:15): icono de marca en el ítem activo y text-secondary
+    // en el inactivo (el rail y la tab bar siguen con teal-500).
+    await expect(
+      page.getByTestId("nav-item-dashboard").locator("svg"),
+    ).toHaveCSS("color", "rgb(126, 53, 101)");
+    await expect(
+      page.getByTestId("nav-item-users").locator("svg"),
+    ).toHaveCSS("color", "rgb(90, 78, 99)");
 
     // RangeSelector con radio 8px (radius-sm de Figma).
     await expect(page.getByTestId("range-selector")).toHaveCSS(
