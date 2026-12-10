@@ -50,7 +50,7 @@ Single `<Switch>`, three route families:
   send unlocks only for a simulation of the exact same data (`payloadSignature`), needs an
   allowlist (1..200 subs) and ≥1 device. A 404 shows an "endpoint not deployed yet" notice. The
   mobile tab bar uses `tabLabel: "Avisos"` (7 tabs don't fit long labels).
-  The user detail panel (`UserDetailPanel.tsx`) ends with `UserNotificationSender.tsx`: same
+  The user ficha (`UserDetailPage.tsx`) ends with `UserNotificationSender.tsx`: same
   flow for ONE user (`allowlistUserIds:[userId]`), sharing `useBroadcast`, `NotificationMessageFields`
   and `ConfirmSendDialog`; rendered with `key={userId}` so changing user resets it.
 
@@ -148,11 +148,17 @@ No React Query/SWR — data fetching is done via hooks that hold their own `useS
     on whatever admin page is open (dashboard or users), so closing keeps the filters and the
     panel opens from Recientes / Atención / Usuarias. Filter changes use `replace`; opening a row
     is a normal link (push).
-  - `UserDetailPanel` (radix `Dialog`: scrim, focus trap, Escape/Cerrar close, focus returns to
-    the opener) = 440px sheet from `lg`, full screen below. Content: identity, `Timeline`
-    (`TimelineItem` done/stopped/pending) from `detail.timeline`, `Resumen`, privacy note. "Se
-    detuvo acá" is only highlighted for onboarding milestones (`isStoppedHighlight`); later missing
-    milestones are just "Aún no". Never shows chat/answer content.
+  - `UserDetailPage` (KAN-224, Figma 04*): the ficha is a PAGE, not a side sheet. Still `?user=<id>`
+    on the open admin page; `UsersPage`/`DashboardPage` keep their content mounted but `hidden`
+    while it is open, so going back (breadcrumb `← Usuarias / <Estado> / Ficha` or `← Resumen /
+    Ficha`, Escape, browser Back) keeps filters, data, scroll and the focused row
+    (`useDetailPageLifecycle`; Escape is ignored inside fields, dialogs and ⓘ tooltips).
+    Cards: `UserDetailAlert` (one alert by reason, `userDetailAlertRules.ts` picks the highest by
+    Pago vencido > Onboarding detenido > Correo sin confirmar > Premium inactiva, then checkout /
+    24 h; none = green "Sin alertas", not the alert block; the suggested action is a DISABLED button
+    "No disponible aún" until the BE has endpoints), `UserDetailUsage`, `UserDetailActivation`,
+    `UserDetailTimeline` (reached events only), `UserDetailContact` (disabled form), `UserDetailAccount`.
+    Never shows chat/answer content. The ".con" typo hint is `user-panel-typo` inside the alert.
   - Rows: one `<a>` per row (`UserRow`/`FunnelRow`/`AttentionRow`), never `onClick` on `<tr>`;
     colors live on inner spans (global `a:hover`). Columns appear from `xl` (`USERS_LIST_COLUMNS`),
     below that rows are two stacked lines (768 for Usuarias was not designed: rail + stacked rows +

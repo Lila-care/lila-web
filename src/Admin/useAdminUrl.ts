@@ -7,9 +7,9 @@ import {
   type UsersFilters,
 } from "@/Admin/usersFilters";
 
-// Both the user detail panel (`?user=<userId>`) and the Usuarias filters live in the query
-// string of the CURRENT admin page, so the panel opens from the dashboard and from the list
-// without a dedicated route, and closing it never loses the list's filters.
+// Both the user detail page (`?user=<userId>`) and the Usuarias filters live in the query
+// string of the CURRENT admin page, so the ficha opens from the dashboard and from the list
+// without a dedicated route, and going back never loses the list's filters.
 
 export const USER_PARAM = "user";
 
@@ -33,13 +33,19 @@ export function useSelectedUser() {
     [path, params],
   );
 
-  const close = useCallback(() => {
+  // The current page with every filter but the open user: where "volver" leads.
+  const closeHref = useMemo(() => {
     const next = new URLSearchParams(params);
     next.delete(USER_PARAM);
-    navigate(toHref(path, next), { replace: true });
-  }, [path, params, navigate]);
+    return toHref(path, next);
+  }, [path, params]);
 
-  return { userId, hrefFor, close };
+  const close = useCallback(
+    () => navigate(closeHref, { replace: true }),
+    [closeHref, navigate],
+  );
+
+  return { userId, hrefFor, close, closeHref, path };
 }
 
 export function useUsersFilters() {

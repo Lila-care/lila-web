@@ -463,7 +463,7 @@ test.describe("Usuarias — AC-3 cada fila es un solo enlace a la ficha", () => 
     await rows.nth(0).getByRole("link").click();
     await expect(page).toHaveURL(/\/admin\/users\?user=u1$/);
     await expect(page.getByTestId("user-panel")).toBeVisible();
-    await page.getByTestId("user-panel-close").click();
+    await page.getByTestId("user-detail-back").click();
     await expect(page).toHaveURL(/\/admin\/users$/);
 
     const second = rows.nth(1).getByRole("link");

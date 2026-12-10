@@ -306,26 +306,20 @@ test.describe("Dashboard v3 — embudo y atención", () => {
     await expect(panel).toContainText("Ingresó con contraseña");
     await expect(page.getByTestId("user-panel-meta")).toContainText("Sin tiers aún");
     await expect(page.getByTestId("user-panel-meta")).not.toContainText("Registrada el");
-    // Figma has no scrim: the page behind stays visible and the open row is highlighted.
+    // La ficha es una página (sin scrim); el volver del breadcrumb nombra de dónde se vino.
     await expect(page.getByTestId("user-panel-scrim")).toHaveCount(0);
-    await expect(page.getByTestId("user-panel-close")).toContainText("Cerrar");
+    await expect(page.getByTestId("user-detail-back")).toContainText("← Resumen");
     await expect(page.getByTestId("recent-users-view-all")).toHaveText(
       "Ver todas las usuarias ›",
     );
-    await expect(page.getByTestId("timeline-onboarding_question_reached")).toHaveAttribute(
-      "data-state",
-      "stopped",
-    );
-    await expect(page.getByTestId("timeline-onboarding_question_reached")).toContainText(
-      "Pregunta 7 de 18 alcanzada",
-    );
-    await expect(page.getByTestId("timeline-onboarding_question_reached")).toContainText("Se detuvo acá");
-    await expect(page.getByTestId("timeline-first_cycle_report")).toContainText("Aún no");
-    await expect(page.getByTestId("timeline-first_cycle_report")).toHaveAttribute("data-state", "pending");
+    // «Se detuvo acá» y «Aún no» pasaron del timeline al progreso de activación.
+    await expect(page.getByTestId("activation-step-onboarding")).toHaveAttribute("data-state", "stopped");
+    await expect(page.getByTestId("activation-step-onboarding")).toContainText("Onboarding · pregunta 7");
+    await expect(page.getByTestId("activation-step-first_cycle_report")).toHaveAttribute("data-state", "pending");
     await expect(page.getByTestId("timeline-registered")).toContainText("7 oct · 09:16");
     await expect(page.getByTestId("user-panel-privacy")).toContainText("No incluye el contenido");
 
-    // Escape cierra el panel y devuelve el foco a la fila de origen.
+    // Escape vuelve a la lista y devuelve el foco a la fila de origen.
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
     await expect(page).toHaveURL(/\/admin\/dashboard$/);
@@ -367,14 +361,14 @@ test.describe("Dashboard v3 — embudo y atención", () => {
     await page.getByTestId("recent-user-row").getByRole("link").click();
 
     await expect(page).toHaveURL(/\?user=user-9/);
-    // Hito posterior al onboarding: se muestra "Aún no" pero NO se resalta "Se detuvo acá".
-    await expect(page.getByTestId("timeline-first_cycle_report")).toHaveAttribute("data-state", "pending");
-    await expect(page.getByTestId("user-panel")).not.toContainText("Se detuvo acá");
+    // Hito posterior al onboarding: pendiente, pero NO se marca como detenida en el onboarding.
+    await expect(page.getByTestId("activation-step-first_cycle_report")).toHaveAttribute("data-state", "pending");
+    await expect(page.getByTestId("activation-step-onboarding")).toHaveAttribute("data-state", "done");
     await expect(page.getByTestId("user-panel-onboarding-note")).toHaveCount(0);
-    // La fila abierta queda resaltada y la página no se oscurece (sin scrim).
+    // La lista del Resumen sigue montada (oculta) y la fila abierta queda marcada.
     await expect(page.getByTestId("recent-user-row")).toHaveAttribute("data-selected", "true");
     await expect(page.getByTestId("user-panel-scrim")).toHaveCount(0);
-    // Escape cierra y el foco vuelve al link de la fila.
+    // Escape vuelve al Resumen y el foco vuelve al link de la fila.
     await page.keyboard.press("Escape");
     await expect(page.getByTestId("user-panel")).toHaveCount(0);
     await expect(page.getByTestId("recent-user-row").getByRole("link")).toBeFocused();
@@ -537,7 +531,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
       fulfillJson(
         route,
         buildDetail(
-          { userId: "u1", email: "x@gmail.con", stage: "unconfirmed", accountStatus: "unconfirmed", provider: "google", onboarding: null },
+          { userId: "u1", email: "x@gmail.con", stage: "unconfirmed", accountStatus: "unconfirmed", provider: "google", onboarding: null, attentionReason: "unconfirmed_email" },
           ["registered"],
           "confirmed",
         ),
@@ -552,11 +546,11 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     await expect(panel).toContainText("Ingresó con Google");
     await expect(panel).toContainText("Sin confirmar");
     await expect(page.getByTestId("user-panel-typo")).toContainText("¿posible error de tipeo?");
-    await expect(page.getByTestId("timeline-confirmed")).toHaveAttribute("data-state", "stopped");
+    await expect(page.getByTestId("activation-step-confirmed")).toHaveAttribute("data-state", "stopped");
     await expect(panel).not.toContainText("unconfirmed");
 
-    // El botón Cerrar también cierra y conserva los filtros de la lista.
-    await page.getByTestId("user-panel-close").click();
+    // El «← Usuarias» del breadcrumb también vuelve y conserva los filtros de la lista.
+    await page.getByTestId("user-detail-back").click();
     await expect(panel).toHaveCount(0);
     await expect(page).toHaveURL(/\/admin\/users$/);
   });
@@ -604,7 +598,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     await expect(page.getByTestId("user-panel-not-found")).toHaveText("No encontramos a esta usuaria.");
   });
 
-  test("viewport 375 — la tabla se desplaza dentro de su contenedor, panel a pantalla completa, sin overflow", async ({ page }) => {
+  test("viewport 375 — la tabla se desplaza dentro de su contenedor, ficha a todo el ancho, sin overflow", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seedAuthToken(page);
     await page.route(isUsersList, (route) =>
@@ -628,7 +622,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     const panel = page.getByTestId("user-panel");
     await expect(panel).toBeVisible();
     const box = await panel.boundingBox();
-    expect(box?.width).toBeGreaterThanOrEqual(374);
+    expect(box?.width).toBeGreaterThanOrEqual(340);
     await expect(page.getByTestId("user-panel-timeline")).toBeVisible();
     await expectNoHorizontalOverflow(page, 375);
   });
@@ -646,7 +640,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     await expect(page.getByTestId("user-panel-timeline")).toBeVisible();
   });
 
-  test("viewport 768 — lista apilada con rail y detalle a pantalla completa", async ({ page }) => {
+  test("viewport 768 — lista apilada con rail y ficha a todo el ancho del contenido", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 900 });
     await seedAuthToken(page);
     await page.route(isUsersList, (route) => fulfillJson(route, page1([buildUser({ userId: "u1" })])));
@@ -658,10 +652,11 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
 
     await page.getByTestId("user-row").getByRole("link").click();
     const box = await page.getByTestId("user-panel").boundingBox();
-    expect(box?.width).toBeGreaterThanOrEqual(767);
+    expect(box?.width).toBeGreaterThanOrEqual(600);
+    await expectNoHorizontalOverflow(page, 768);
   });
 
-  test("viewport 1440 — ordenar desde el select y panel lateral de 440px", async ({ page }) => {
+  test("viewport 1440 — ordenar desde el select y ficha de dos columnas", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await seedAuthToken(page);
     const requests: URL[] = [];
@@ -681,8 +676,12 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
 
     await page.getByTestId("user-row").getByRole("link").click();
     const box = await page.getByTestId("user-panel").boundingBox();
-    expect(box?.width).toBe(440);
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(1440);
+    expect(box?.width).toBe(1112);
+    await expect(page.getByTestId("user-usage")).toBeVisible();
+    const usage = await page.getByTestId("user-usage").boundingBox();
+    const contact = await page.getByTestId("user-contact").boundingBox();
+    // Uso a la izquierda y Seguimiento a la derecha, lado a lado.
+    expect((usage?.x ?? 0) + (usage?.width ?? 0)).toBeLessThanOrEqual(contact?.x ?? 0);
     await expectNoHorizontalOverflow(page, 1440);
   });
 });

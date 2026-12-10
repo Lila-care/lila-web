@@ -236,6 +236,8 @@ test.describe("Admin user detail — send notification", () => {
     await page.getByTestId("user-notify-simulate").click();
     await expect(page.getByTestId("user-notify-send")).toBeEnabled();
 
+    // La ficha es una página: para ver a otra usuaria se vuelve a la lista y se abre su fila.
+    await page.getByTestId("user-detail-back").click();
     await page.getByTestId("user-row").nth(1).getByRole("link").click();
     await expect(page).toHaveURL(/user=sub-bea/);
     await expect(page.getByTestId("user-notify")).toBeVisible();
