@@ -15,7 +15,7 @@ function Notice({
 }) {
   return (
     <div
-      className="flex gap-3 rounded-[10px] border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700"
+      className="flex gap-3 rounded-[10px] border border-border-default bg-surface-muted p-3 text-sm text-text-secondary"
       data-testid={testId}
       role="note"
     >
@@ -54,7 +54,7 @@ export function ArticleNotices({ article }: { article: LearnArticle }) {
       )}
       {status === "APPROVED" && review?.decision === "approve" && (
         <Notice
-          icon={<BadgeCheck className="size-4 text-green-700" aria-hidden="true" />}
+          icon={<BadgeCheck className="size-4 text-status-success-text" aria-hidden="true" />}
           testId="approved-notice"
         >
           Aprobado por revisión médica (v{review.reviewedVersion}) el{" "}

@@ -4,7 +4,6 @@ import type {
   AuthProvider,
   DashboardUserListItemDto,
   SubscriptionStatus,
-  TimelineMilestoneKey,
   UserStage,
 } from "@/api/users";
 import { formatCount } from "@/Admin/dashboardFormat";
@@ -108,46 +107,6 @@ export const ATTENTION_MARKERS: Record<AttentionReason, StageMarkerVariant> = {
   inactive_24h: "ring",
 };
 
-// "Se detuvo acá" only makes sense inside the onboarding funnel; for later milestones a missing
-// one is just "Aún no" (a user with no payment attempt didn't "stop" anywhere).
-const HIGHLIGHTABLE_MILESTONES: TimelineMilestoneKey[] = [
-  "confirmed",
-  "onboarding_started",
-  "onboarding_question_reached",
-  "onboarding_completed",
-];
-
-export function isStoppedHighlight(
-  key: TimelineMilestoneKey,
-  stoppedAt: TimelineMilestoneKey | null,
-): boolean {
-  return key === stoppedAt && HIGHLIGHTABLE_MILESTONES.includes(key);
-}
-
-export const MILESTONE_LABELS: Record<TimelineMilestoneKey, string> = {
-  registered: "Registrada",
-  confirmed: "Cuenta confirmada",
-  onboarding_started: "Onboarding iniciado",
-  onboarding_question_reached: "Pregunta alcanzada",
-  onboarding_completed: "Onboarding completo",
-  first_cycle_report: "Primer reporte de ciclo",
-  first_conversation: "Primera conversación con Lila",
-  checkout_attempt: "Intento de pago",
-  subscription: "Suscripción activa",
-};
-
-// "7/18" → "Pregunta 7 de 18 alcanzada".
-export function describeMilestone(
-  key: TimelineMilestoneKey,
-  detail?: string,
-): string {
-  if (key === "onboarding_question_reached" && detail) {
-    const [current, total] = detail.split("/");
-    if (current && total) return `Pregunta ${current} de ${total} alcanzada`;
-  }
-  return MILESTONE_LABELS[key];
-}
-
 // Registered users who never finished onboarding have no profile yet.
 export function hasPendingOnboarding(stage: UserStage): boolean {
   return (
@@ -165,4 +124,10 @@ export function describeCycleReports(count: number): string {
 // Panel meta: "Sin tiers aún" while the profile has none, else the tiers joined.
 export function describeTiers(tiers: string[]): string {
   return tiers.length === 0 ? "Sin tiers aún" : tiers.join(", ");
+}
+
+// Right-hand time of an attention row: when the stall started to matter — the last onboarding
+// progress, else the last activity, else the signup.
+export function attentionReferenceTime(user: DashboardUserListItemDto): string {
+  return user.onboarding?.updatedAt ?? user.lastActivityAt ?? user.createdAt;
 }

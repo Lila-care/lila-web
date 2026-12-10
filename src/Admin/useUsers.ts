@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/auth/AuthContext";
 import { ApiError } from "@/api/http";
 import {
@@ -8,6 +8,7 @@ import {
   fetchUsers,
 } from "@/api/users";
 import type { UsersFilters } from "@/Admin/usersFilters";
+import { activityQuery } from "@/Admin/usersStates";
 
 export const USERS_PAGE_SIZE = 20;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -30,7 +31,7 @@ function useDebounced<T>(value: T, delayMs: number): T {
 export function useUsers(filters: UsersFilters) {
   const { token } = useAuth();
   const search = useDebounced(filters.search, SEARCH_DEBOUNCE_MS);
-  const { stage, from, to, activeInRange, sort, order, page } = filters;
+  const { stage, activity, from, to, activeInRange, sort, order, page } = filters;
   const [data, setData] = useState<DashboardUserListItemDto[]>([]);
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(0);
@@ -43,6 +44,10 @@ export function useUsers(filters: UsersFilters) {
     const controller = new AbortController();
     setLoading(true);
     setError(null);
+    // An activity window replaces the registration range: the BE has one from/to pair.
+    const dates = activity
+      ? activityQuery(activity)
+      : { from: from || undefined, to: to || undefined, activeInRange };
     fetchUsers(
       token,
       {
@@ -50,9 +55,7 @@ export function useUsers(filters: UsersFilters) {
         limit: USERS_PAGE_SIZE,
         search: search || undefined,
         stage: stage || undefined,
-        from: from || undefined,
-        to: to || undefined,
-        activeInRange,
+        ...dates,
         sort,
         order,
       },
@@ -73,7 +76,7 @@ export function useUsers(filters: UsersFilters) {
     // A newer filter selection aborts the previous request, so a stale response can never
     // overwrite a fresher one.
     return () => controller.abort();
-  }, [token, search, stage, from, to, activeInRange, sort, order, page, reloadToken]);
+  }, [token, search, stage, activity, from, to, activeInRange, sort, order, page, reloadToken]);
 
   const refetch = useCallback(() => setReloadToken((t) => t + 1), []);
 
@@ -90,22 +93,37 @@ export function useUserDetail(userId: string | null) {
   const [notFound, setNotFound] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
 
+  // The ficha keeps what it already shows while the SAME user is re-fetched (a retry, or the
+  // token being refreshed after auth hydrates): unmounting it would wipe the notification form.
+  // Only a different `userId` drops the data.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const shown = user && loadedFor === userId ? user : null;
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
+
   useEffect(() => {
-    setUser(null);
     setNotFound(false);
-    setError(null);
     if (!token || !userId) {
+      setError(null);
       setLoading(false);
       return;
     }
     const controller = new AbortController();
-    setLoading(true);
+    if (!shownRef.current) {
+      setUser(null);
+      setError(null);
+      setLoading(true);
+    }
     fetchUserDetails(token, userId, controller.signal)
-      .then(setUser)
+      .then((detail) => {
+        setError(null);
+        setUser(detail);
+        setLoadedFor(userId);
+      })
       .catch((e) => {
         if (isAbort(e)) return;
         if (e instanceof ApiError && e.status === 404) setNotFound(true);
-        else setError("No pudimos cargar la usuaria.");
+        else if (!shownRef.current) setError("No pudimos cargar la usuaria.");
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -115,5 +133,7 @@ export function useUserDetail(userId: string | null) {
 
   const refetch = useCallback(() => setReloadToken((t) => t + 1), []);
 
-  return { user, loading, error, notFound, refetch };
+  // One render passes between a new `userId` and the effect that starts its fetch.
+  const skeleton = loading || (!!token && !!userId && !shown && !error && !notFound);
+  return { user: shown, loading: skeleton, error, notFound, refetch };
 }

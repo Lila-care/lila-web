@@ -108,16 +108,16 @@ function PhaseBannerCard({
   return (
     <article className={`${CARD} space-y-3`} data-testid={testIdPrefix}>
       <header className="flex flex-wrap items-center gap-2">
-        <h3 className="mr-auto font-semibold text-gray-900">
+        <h3 className="mr-auto font-semibold text-text-primary">
           {phaseLabel(phase)}
         </h3>
         {banner ? (
           <>
             <ContentStatusBadge status={banner.status} />
-            <span className="text-xs text-gray-500">v{banner.version}</span>
+            <span className="text-xs text-text-muted">v{banner.version}</span>
           </>
         ) : (
-          <span className="text-xs text-gray-400">Sin banner</span>
+          <span className="text-xs text-text-muted">Sin banner</span>
         )}
       </header>
 
@@ -139,17 +139,17 @@ function PhaseBannerCard({
         />
       ) : (
         <p
-          className="whitespace-pre-line text-sm text-gray-800"
+          className="whitespace-pre-line text-sm text-text-primary"
           data-testid={`${testIdPrefix}-text`}
         >
           {banner?.text || (
-            <span className="text-gray-400">Todavía no hay texto.</span>
+            <span className="text-text-muted">Todavía no hay texto.</span>
           )}
         </p>
       )}
 
       {showPublishedCopy && banner?.published && (
-        <p className="rounded-[8px] bg-gray-50 p-2 text-xs text-gray-600">
+        <p className="rounded-[8px] bg-surface-muted p-2 text-xs text-text-secondary">
           En la app (v{banner.published.version}): {banner.published.text}
         </p>
       )}
@@ -181,7 +181,7 @@ function PhaseBannerCard({
                 )
               }
               disabled={isDirty || pending !== null}
-              title={isDirty ? "Guarda los cambios antes de enviar" : undefined}
+              title={isDirty ? "Guardá los cambios antes de enviar" : undefined}
               className={PRIMARY_BUTTON}
               data-testid={`${testIdPrefix}-submit`}
             >

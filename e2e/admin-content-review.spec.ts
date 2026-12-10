@@ -224,7 +224,7 @@ test.describe("Editor de artículo (admin)", () => {
     );
     await page.getByTestId("article-submit").click();
     await expect(page.getByTestId("content-mutation-error")).toContainText(
-      "Agrega al menos una fuente",
+      "Agregá al menos una fuente",
     );
   });
 
