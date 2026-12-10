@@ -17,7 +17,7 @@ export function RecordsDailyBreakdown({ stats }: { stats: DashboardStatsDto }) {
       className="rounded-2xl bg-surface-default p-4"
       data-testid="reports-content"
     >
-      <summary className="type-body-md-strong cursor-pointer text-text-primary">
+      <summary className="type-body-md-strong cursor-pointer rounded-sm text-text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">
         Desglose diario de actividad
       </summary>
       <div className="mt-3 overflow-x-auto">

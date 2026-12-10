@@ -39,7 +39,7 @@ export function SummaryAttentionCard({ hrefFor }: SummaryAttentionCardProps) {
       }
       testId="attention-section"
     >
-      {loading && <LedgerSkeleton rows={3} testId="attention-loading" />}
+      {loading && <LedgerSkeleton rows={3} testId="attention-loading" label="Cargando «Requieren atención»…" />}
 
       {!loading && error && (
         <LedgerError

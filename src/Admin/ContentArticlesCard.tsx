@@ -115,7 +115,7 @@ function ListBody({
   statusFilter,
   onCreate,
 }: ContentArticlesCardProps) {
-  if (loading) return <LedgerSkeleton rows={4} testId="content-loading" />;
+  if (loading) return <LedgerSkeleton rows={4} testId="content-loading" label="Cargando artículos…" />;
   if (error) {
     return (
       <LedgerError

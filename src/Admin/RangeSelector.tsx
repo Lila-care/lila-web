@@ -46,7 +46,7 @@ export function RangeSelector({
       >
         <SelectTrigger
           size="sm"
-          className="type-body-md w-32 rounded-sm border-border-strong bg-surface-default text-text-primary shadow-none"
+          className="type-body-md w-32 rounded-sm border-border-strong bg-surface-default text-text-primary shadow-none focus-visible:ring-2 focus-visible:ring-teal-700"
           data-testid="range-selector"
         >
           <SelectValue />

@@ -60,7 +60,7 @@ function ListBody({
   onRetry,
   onSelect,
 }: Omit<FormsListCardProps, "onCreate">) {
-  if (loading) return <LedgerSkeleton rows={4} testId="forms-loading" />;
+  if (loading) return <LedgerSkeleton rows={4} testId="forms-loading" label="Cargando formularios…" />;
   if (error) {
     return (
       <LedgerError

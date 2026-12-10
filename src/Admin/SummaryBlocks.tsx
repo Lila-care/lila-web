@@ -78,7 +78,11 @@ function PlaceholderBlock({
 export function SummaryBlockLoading({ blockKey }: { blockKey: SummaryBlockKey }) {
   return (
     <PlaceholderBlock blockKey={blockKey}>
-      <LedgerSkeleton rows={3} testId={`summary-${blockKey}-loading`} />
+      <LedgerSkeleton
+        rows={3}
+        testId={`summary-${blockKey}-loading`}
+        label={`Cargando «${BLOCKS[blockKey].title}»…`}
+      />
     </PlaceholderBlock>
   );
 }

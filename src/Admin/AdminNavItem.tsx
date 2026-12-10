@@ -30,6 +30,13 @@ function activeMarkClass(tone: AdminNavTone): string {
 
 const ICON_CLASS = "size-5 shrink-0 text-teal-500";
 
+// Keyboard focus: the rail and the tab bar sit on the dark `nav-background`, so the ring is the
+// light brand surface there; the sidebar (lg) is white and takes the ledger's teal ring. Drawn
+// inside the box so the rail's edge never clips it. Without this the link falls back to the
+// browser's default ring, recolored by the design system to brand/50 (1.3:1 on the dark rail).
+const NAV_FOCUS_CLASS =
+  "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-surface-brand-light lg:focus-visible:outline-teal-700";
+
 function sidebarIconClass(active: boolean): string {
   return cn(
     ICON_CLASS,
@@ -56,6 +63,7 @@ export function AdminNavItem({ link, active, tone }: AdminNavItemProps) {
       aria-label={link.tabLabel ? link.label : undefined}
       className={cn(
         "relative flex h-16 flex-col items-center justify-center gap-1 lg:h-10 lg:flex-row lg:justify-start lg:gap-3 lg:rounded-[10px] lg:px-3",
+        NAV_FOCUS_CLASS,
         active && "lg:bg-surface-brand-light",
       )}
       data-testid={`nav-item-${link.id}`}
@@ -84,7 +92,10 @@ export function AdminTabItem({ link, active, tone }: AdminNavItemProps) {
     <Link
       href={link.href}
       aria-current={active ? "page" : undefined}
-      className="relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1"
+      className={cn(
+        "relative flex h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1",
+        NAV_FOCUS_CLASS,
+      )}
       data-testid={`tab-item-${link.id}`}
     >
       {active && (

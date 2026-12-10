@@ -18,13 +18,13 @@ interface FormDetailViewProps {
 function ReadOnlyFormSummary({ form }: { form: LilaForm }) {
   return (
     <div className="space-y-4 max-w-2xl" data-testid="form-readonly-summary">
-      <p className="text-gray-700">{form.description}</p>
-      <p className="text-sm text-gray-500">Objetivo: {form.objective}</p>
+      <p className="text-text-primary">{form.description}</p>
+      <p className="text-sm text-text-secondary">Objetivo: {form.objective}</p>
       <div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-2">
+        <h3 className="text-sm font-semibold text-text-primary mb-2">
           Preguntas ({form.questions.length})
         </h3>
-        <ul className="space-y-1 text-sm text-gray-600 list-disc list-inside">
+        <ul className="space-y-1 text-sm text-text-secondary list-disc list-inside">
           {form.questions.map((q) => (
             <li key={q.id}>{q.text}</li>
           ))}
@@ -82,7 +82,7 @@ export function FormDetailView({
 }: FormDetailViewProps) {
   if (loading) {
     return (
-      <p className="text-gray-500" data-testid="form-detail-loading">
+      <p className="text-text-secondary" data-testid="form-detail-loading">
         Cargando form...
       </p>
     );
@@ -90,7 +90,7 @@ export function FormDetailView({
 
   if (loadError) {
     return (
-      <p className="text-red-600" data-testid="form-detail-error">
+      <p className="text-destructive" data-testid="form-detail-error">
         Error al cargar el form: {loadError}
       </p>
     );
@@ -98,7 +98,7 @@ export function FormDetailView({
 
   if (!form) {
     return (
-      <p className="text-gray-400" data-testid="form-detail-empty">
+      <p className="text-text-muted" data-testid="form-detail-empty">
         Este form no existe.
       </p>
     );
@@ -114,7 +114,7 @@ export function FormDetailView({
       </div>
 
       {form.status !== "draft" && (
-        <p className="text-sm text-gray-400" data-testid="form-readonly-note">
+        <p className="text-sm text-text-muted" data-testid="form-readonly-note">
           Este form es de solo lectura porque su estado es &quot;{form.status}
           &quot;. Solo los forms en borrador se pueden editar.
         </p>

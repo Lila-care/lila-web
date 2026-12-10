@@ -30,7 +30,7 @@ export function AdminPageHeader({
         <Heading
           id={titleId}
           tabIndex={titleId ? -1 : undefined}
-          className="font-[Poppins] text-2xl leading-8 font-semibold text-brand-dark focus:outline-none"
+          className="font-[Poppins] text-2xl leading-8 font-semibold break-words text-brand-dark focus:outline-none"
         >
           {title}
         </Heading>

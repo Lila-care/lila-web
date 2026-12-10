@@ -91,4 +91,4 @@ export const CHART_ROW_CLASS =
 
 // Row of KPIs plus a fourth card of its own width (Hábito de registro, Uso del chat).
 export const KPI_ROW_CLASS =
-  "grid grid-cols-1 gap-x-6 gap-y-8 min-[480px]:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_17.5rem]";
+  "grid grid-cols-1 gap-x-6 gap-y-8 min-[480px]:grid-cols-2 xl:grid-cols-[repeat(3,minmax(0,1fr))_17.5rem]";

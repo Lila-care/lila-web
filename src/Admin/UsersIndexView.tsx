@@ -49,10 +49,10 @@ export function UsersIndexView({ totals }: { totals: UsersTotals | null }) {
       {isInitialLoading && (
         <div className="grid min-w-0 gap-6 xl:grid-cols-[3fr_2fr]" data-testid="users-stats-loading">
           <StatsPlaceholder id="users-funnel-title" title="Embudo de activación">
-            <LedgerSkeleton rows={6} />
+            <LedgerSkeleton rows={6} label="Cargando el embudo de activación…" />
           </StatsPlaceholder>
           <StatsPlaceholder id="users-adherence-title" title="Adherencia">
-            <LedgerSkeleton rows={4} />
+            <LedgerSkeleton rows={4} label="Cargando la adherencia…" />
           </StatsPlaceholder>
         </div>
       )}
