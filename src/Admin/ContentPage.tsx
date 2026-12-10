@@ -1,25 +1,20 @@
-import { ReactNode, useState } from "react";
+import { useState } from "react";
 import { useLocation } from "wouter";
-import { Plus, Sparkles } from "lucide-react";
 import AdminLayout from "@/Admin/AdminLayout";
+import { AdminPageHeader } from "@/Admin/AdminPageHeader";
 import { useAuth } from "@/auth/AuthContext";
-import { REVIEW_STATUSES, type ReviewStatus } from "@/api/learn";
+import type { ReviewStatus } from "@/api/learn";
 import { hasAdminRole, isMedicalReviewerOnly } from "@/lib/adminRoles";
 import { cn } from "@/lib/utils";
 import { useLearnArticles } from "@/Admin/useLearnArticles";
-import { ContentArticlesTable } from "@/Admin/ContentArticlesTable";
+import { ContentArticlesCard, type CreateMode } from "@/Admin/ContentArticlesCard";
+import { ContentCategoryCard } from "@/Admin/ContentCategoryCard";
 import { GenerateDraftForm, NewArticleForm } from "@/Admin/ContentCreateForms";
+import { ContentReadingBlock } from "@/Admin/ContentReadingBlock";
 import { PhaseBannersPanel } from "@/Admin/PhaseBannersPanel";
-import {
-  ContentEmpty,
-  ContentError,
-  ContentLoading,
-} from "@/Admin/ContentStateViews";
-import { REVIEW_STATUS_LABEL } from "@/Admin/contentLabels";
-import { INPUT, PRIMARY_BUTTON, SECONDARY_BUTTON } from "@/Admin/contentUi";
+import { CHART_ROW_CLASS, SummarySection } from "@/Admin/SummaryLayout";
 
 type ContentTab = "articles" | "banners";
-type CreateMode = "manual" | "ai" | null;
 
 const TABS: { id: ContentTab; label: string }[] = [
   { id: "articles", label: "Artículos" },
@@ -32,21 +27,18 @@ function ContentPage() {
   return (
     <AdminLayout>
       <div
-        className="min-h-full px-4 py-6 md:p-10"
+        className="flex min-h-full flex-col gap-8 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-10"
         data-testid="content-page"
       >
-        <header className="mb-6">
-          <h1 className="text-2xl font-semibold text-gray-900">Contenido</h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Artículos y banners de la sección Aprende. Todo pasa por revisión
-            médica antes de verse en la app.
-          </p>
-        </header>
+        <AdminPageHeader
+          title="Artículos de Aprende"
+          subtitle="¿Qué contenido funciona y trae de vuelta a las usuarias?"
+        />
 
         <div
           role="tablist"
           aria-label="Tipo de contenido"
-          className="mb-6 flex gap-6 border-b border-gray-200"
+          className="-mt-2 flex gap-6 border-b border-border-default"
         >
           {TABS.map(({ id, label }) => (
             <button
@@ -56,10 +48,10 @@ function ContentPage() {
               aria-selected={tab === id}
               onClick={() => setTab(id)}
               className={cn(
-                "-mb-px border-b-2 pb-3 text-sm",
+                "type-body-md -mb-px border-b-2 pb-3",
                 tab === id
-                  ? "border-primary font-semibold text-gray-900"
-                  : "border-transparent text-gray-500 hover:text-gray-800",
+                  ? "border-primary font-semibold text-text-primary"
+                  : "border-transparent text-text-secondary hover:text-text-primary",
               )}
               data-testid={`content-tab-${id}`}
             >
@@ -68,13 +60,24 @@ function ContentPage() {
           ))}
         </div>
 
-        {tab === "articles" ? <ArticlesSection /> : <PhaseBannersPanel />}
+        {tab === "articles" ? (
+          <ArticlesTab />
+        ) : (
+          <SummarySection
+            id="content-banners-title"
+            title="Banners de fase"
+            subtitle="Un texto corto por fase del ciclo. Todo pasa por revisión médica antes de verse en la app."
+            testId="content-banners"
+          >
+            <PhaseBannersPanel />
+          </SummarySection>
+        )}
       </div>
     </AdminLayout>
   );
 }
 
-function ArticlesSection() {
+function ArticlesTab() {
   const { roles } = useAuth();
   const [, navigate] = useLocation();
   const reviewerOnly = isMedicalReviewerOnly(roles);
@@ -83,145 +86,44 @@ function ArticlesSection() {
   const [statusFilter, setStatusFilter] = useState<ReviewStatus | null>(
     reviewerOnly ? "IN_REVIEW" : null,
   );
-  const [createMode, setCreateMode] = useState<CreateMode>(null);
+  const [createMode, setCreateMode] = useState<CreateMode | null>(null);
   const { articles, loading, error, refetch } = useLearnArticles(statusFilter);
 
   const openArticle = (articleId: string) =>
     navigate(`/admin/content/${articleId}`);
+  const closeForm = () => setCreateMode(null);
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-        <div className="w-full md:w-64">
-          <label
-            htmlFor="content-status-filter"
-            className="mb-1 block text-sm font-medium text-gray-700"
-          >
-            Estado
-          </label>
-          <select
-            id="content-status-filter"
-            value={statusFilter ?? ""}
-            onChange={(event) =>
-              setStatusFilter(
-                (event.target.value || null) as ReviewStatus | null,
-              )
-            }
-            className={INPUT}
-            data-testid="content-status-filter"
-          >
-            <option value="">Todos</option>
-            {REVIEW_STATUSES.map((status) => (
-              <option key={status} value={status}>
-                {status === "IN_REVIEW"
-                  ? "Pendientes de revisión"
-                  : REVIEW_STATUS_LABEL[status]}
-              </option>
-            ))}
-          </select>
-        </div>
-        {canCreate && createMode === null && (
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              onClick={() => setCreateMode("manual")}
-              className={SECONDARY_BUTTON}
-              data-testid="content-new-article"
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              Nuevo artículo
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreateMode("ai")}
-              className={PRIMARY_BUTTON}
-              data-testid="content-generate-draft"
-            >
-              <Sparkles className="size-4" aria-hidden="true" />
-              Generar borrador con IA
-            </button>
-          </div>
-        )}
-      </div>
+    <>
+      <ContentReadingBlock />
 
       {createMode === "manual" && (
         <NewArticleForm
           onCreated={(article) => openArticle(article.articleId)}
-          onCancel={() => setCreateMode(null)}
+          onCancel={closeForm}
         />
       )}
       {createMode === "ai" && (
         <GenerateDraftForm
           onCreated={(article) => openArticle(article.articleId)}
-          onCancel={() => setCreateMode(null)}
+          onCancel={closeForm}
         />
       )}
 
-      <ArticlesList
-        loading={loading}
-        error={error}
-        onRetry={refetch}
-        isEmpty={articles.length === 0}
-        emptyTitle={emptyTitle(statusFilter)}
-        emptyHint={
-          canCreate && statusFilter === null
-            ? "Crea uno a mano o genera un borrador con IA."
-            : undefined
-        }
-      >
-        <ContentArticlesTable data={articles} onSelectArticle={openArticle} />
-      </ArticlesList>
-    </section>
+      <div className={CHART_ROW_CLASS}>
+        <ContentArticlesCard
+          articles={articles}
+          loading={loading}
+          error={error}
+          onRetry={refetch}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          onCreate={canCreate && createMode === null ? setCreateMode : null}
+        />
+        <ContentCategoryCard />
+      </div>
+    </>
   );
-}
-
-function emptyTitle(statusFilter: ReviewStatus | null): string {
-  if (statusFilter === "IN_REVIEW") {
-    return "No hay artículos pendientes de revisión.";
-  }
-  if (statusFilter) {
-    return `No hay artículos en estado "${REVIEW_STATUS_LABEL[statusFilter]}".`;
-  }
-  return "Todavía no hay artículos.";
-}
-
-interface ArticlesListProps {
-  loading: boolean;
-  error: string | null;
-  onRetry: () => void;
-  isEmpty: boolean;
-  emptyTitle: string;
-  emptyHint?: string;
-  children: ReactNode;
-}
-
-function ArticlesList({
-  loading,
-  error,
-  onRetry,
-  isEmpty,
-  emptyTitle,
-  emptyHint,
-  children,
-}: ArticlesListProps) {
-  if (loading) {
-    return (
-      <ContentLoading label="Cargando artículos..." testId="content-loading" />
-    );
-  }
-  if (error) {
-    return (
-      <ContentError message={error} onRetry={onRetry} testId="content-error" />
-    );
-  }
-  if (isEmpty) {
-    return (
-      <ContentEmpty title={emptyTitle} testId="content-empty">
-        {emptyHint}
-      </ContentEmpty>
-    );
-  }
-  return <>{children}</>;
 }
 
 export default ContentPage;

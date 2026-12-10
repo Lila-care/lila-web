@@ -236,10 +236,30 @@ test.describe("Admin user detail — send notification", () => {
     await page.getByTestId("user-notify-simulate").click();
     await expect(page.getByTestId("user-notify-send")).toBeEnabled();
 
+    // La ficha es una página: para ver a otra usuaria se vuelve a la lista y se abre su fila.
+    await page.getByTestId("user-detail-back").click();
     await page.getByTestId("user-row").nth(1).getByRole("link").click();
     await expect(page).toHaveURL(/user=sub-bea/);
     await expect(page.getByTestId("user-notify")).toBeVisible();
     await expect(page.getByTestId("user-notify-body")).toHaveValue("");
+    await expect(page.getByTestId("user-notify-reach")).toBeHidden();
+    await expect(page.getByTestId("user-notify-send")).toBeDisabled();
+  });
+
+  test("going straight from ?user=a to ?user=b (no list in between) resets the form", async ({
+    page,
+  }) => {
+    await mockApi(page, (_b, route) => fulfillJson(route, buildResult()));
+    await openUser(page);
+    await fillMessage(page);
+    await page.getByTestId("user-notify-simulate").click();
+    await expect(page.getByTestId("user-notify-send")).toBeEnabled();
+
+    // wouter listens to history.pushState: this is the same navigation as editing the URL.
+    await page.evaluate(() => history.pushState(null, "", "/admin/users?user=sub-bea"));
+    await expect(page).toHaveURL(/user=sub-bea/);
+    await expect(page.getByTestId("user-notify-body")).toHaveValue("");
+    await expect(page.getByTestId("user-notify-title")).toHaveValue("");
     await expect(page.getByTestId("user-notify-reach")).toBeHidden();
     await expect(page.getByTestId("user-notify-send")).toBeDisabled();
   });

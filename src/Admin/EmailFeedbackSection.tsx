@@ -82,7 +82,7 @@ export default function EmailFeedbackSection() {
         }
       />
 
-      {loading && <LedgerSkeleton rows={3} testId="email-feedback-loading" />}
+      {loading && <LedgerSkeleton rows={3} testId="email-feedback-loading" label="Cargando respuestas del correo…" />}
 
       {!loading && failed && (
         <LedgerError

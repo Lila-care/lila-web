@@ -144,6 +144,16 @@ export async function fetchUsers(
   return handleResponse<PaginatedDashboardUsersDto>(res);
 }
 
+// Only the `total` of a filtered list: one-row page, used for the state counters.
+export async function fetchUsersTotal(
+  token: string,
+  query: Omit<UsersQuery, "page" | "limit">,
+  signal?: AbortSignal,
+): Promise<number> {
+  const result = await fetchUsers(token, { ...query, page: 1, limit: 1 }, signal);
+  return result.total;
+}
+
 export async function fetchUserDetails(
   token: string,
   userId: string,

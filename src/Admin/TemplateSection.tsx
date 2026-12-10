@@ -81,7 +81,7 @@ export function TemplateSection() {
   if (loadingTemplate) {
     return (
       <div className="p-10" data-testid="template-loading">
-        <p className="text-gray-500">Cargando template...</p>
+        <p className="text-text-secondary">Cargando template...</p>
       </div>
     );
   }
@@ -89,7 +89,7 @@ export function TemplateSection() {
   if (templateError) {
     return (
       <div className="p-10" data-testid="template-error">
-        <p className="text-red-600">
+        <p className="text-destructive">
           Error al cargar el template: {templateError}
         </p>
       </div>
@@ -99,7 +99,7 @@ export function TemplateSection() {
   if (!template) {
     return (
       <div className="p-10" data-testid="template-empty">
-        <p className="text-gray-400">No hay template configurado.</p>
+        <p className="text-text-muted">No hay template configurado.</p>
       </div>
     );
   }
@@ -107,9 +107,9 @@ export function TemplateSection() {
   return (
     <div className="p-10" data-testid="template-section">
       <h2 className="text-2xl font-semibold mb-2">Template</h2>
-      <p className="text-gray-400 text-sm mb-6">
+      <p className="text-text-muted text-sm mb-6">
         Versión actual:{" "}
-        <span className="font-medium text-gray-700">v{template.version}</span>
+        <span className="font-medium text-text-primary">v{template.version}</span>
         {" · "}Última actualización:{" "}
         {new Date(template.updatedAt).toLocaleString("es-VE")}
       </p>
@@ -120,7 +120,7 @@ export function TemplateSection() {
         data-testid="template-form"
       >
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-text-primary mb-1">
             Nombre
           </label>
           <input
@@ -128,13 +128,13 @@ export function TemplateSection() {
             name="name"
             value={form.name ?? ""}
             onChange={handleChange}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             data-testid="template-name"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-text-primary mb-1">
             System Prompt
           </label>
           <textarea
@@ -142,13 +142,13 @@ export function TemplateSection() {
             value={form.systemPrompt ?? ""}
             onChange={handleChange}
             rows={6}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-y"
+            className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-y"
             data-testid="template-system-prompt"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-text-primary mb-1">
             Modelo por defecto
           </label>
           <input
@@ -156,13 +156,13 @@ export function TemplateSection() {
             name="defaultModel"
             value={form.defaultModel ?? ""}
             onChange={handleChange}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             data-testid="template-default-model"
           />
         </div>
 
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
+          <label className="block text-sm font-medium text-text-primary mb-1">
             Límite de preguntas gratuitas
           </label>
           <input
@@ -171,7 +171,7 @@ export function TemplateSection() {
             value={form.freeQuestionLimit ?? 0}
             onChange={handleChange}
             min={0}
-            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
             data-testid="template-free-question-limit"
           />
         </div>
@@ -181,7 +181,7 @@ export function TemplateSection() {
             type="button"
             onClick={handleToggle}
             className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-              form.isActive ? "bg-primary" : "bg-gray-300"
+              form.isActive ? "bg-primary" : "bg-border-strong"
             }`}
             data-testid="template-is-active"
             aria-pressed={form.isActive}
@@ -192,19 +192,19 @@ export function TemplateSection() {
               }`}
             />
           </button>
-          <label className="text-sm font-medium text-gray-700">
+          <label className="text-sm font-medium text-text-primary">
             {form.isActive ? "Activo" : "Inactivo"}
           </label>
         </div>
 
         {saveError && (
-          <p className="text-red-600 text-sm" data-testid="template-save-error">
+          <p className="text-destructive text-sm" data-testid="template-save-error">
             {saveError}
           </p>
         )}
         {saveSuccess && (
           <p
-            className="text-green-600 text-sm"
+            className="text-status-success-text text-sm"
             data-testid="template-save-success"
           >
             Template guardado correctamente.

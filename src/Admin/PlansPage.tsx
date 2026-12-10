@@ -1,5 +1,10 @@
 import { useState } from "react";
 import AdminLayout from "@/Admin/AdminLayout";
+import { AdminPageHeader } from "@/Admin/AdminPageHeader";
+import { PlansOverview } from "@/Admin/PlansOverview";
+import { PlansToolbar, type ToolbarAction } from "@/Admin/PlansToolbar";
+import { RangeSelector } from "@/Admin/RangeSelector";
+import { useDashboardStats } from "@/Admin/useDashboardStats";
 import { usePlans } from "@/Admin/usePlans";
 import { useDiscounts } from "@/Admin/useDiscounts";
 import { useSubscribers } from "@/Admin/useSubscribers";
@@ -17,7 +22,6 @@ import {
   SubscribersTab,
   type PlansTabKey,
 } from "@/Admin/PlansTabSections";
-import { LedgerButton } from "@/Admin/ledger/LedgerButton";
 import { LedgerTabs, type LedgerTab } from "@/Admin/ledger/LedgerTabs";
 import { PLANS_PAGE_TITLE_ID } from "@/Admin/ledger/tabIds";
 
@@ -56,50 +60,6 @@ function resolvePanelEntity<T>(
   if (panel.kind === "create") return { open: true, entity: null };
   const entity = find(panel.id) ?? null;
   return { open: entity !== null, entity };
-}
-
-interface HeaderAction {
-  label: string;
-  onClick: () => void;
-  testId: string;
-}
-
-interface PageHeaderProps {
-  subtitle: string | null;
-  action: HeaderAction | null;
-}
-
-function PageHeader({ subtitle, action }: PageHeaderProps) {
-  return (
-    <header className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-      <div className="flex min-w-0 flex-col gap-1">
-        <h1
-          id={PLANS_PAGE_TITLE_ID}
-          tabIndex={-1}
-          className="type-h2 md:type-h1 text-text-primary focus:outline-none"
-        >
-          Gestión de Planes
-        </h1>
-        {subtitle && (
-          <p
-            className="type-body-sm text-text-secondary"
-            data-testid="plans-page-subtitle"
-          >
-            {subtitle}
-          </p>
-        )}
-      </div>
-      {action && (
-        <LedgerButton
-          onClick={action.onClick}
-          className="hidden shrink-0 md:inline-flex"
-          data-testid={action.testId}
-        >
-          {action.label}
-        </LedgerButton>
-      )}
-    </header>
-  );
 }
 
 // Plans + discounts are small catalogs loaded on mount (the Descuentos tab needs plan names
@@ -171,6 +131,7 @@ function headerSubtitle(tab: PlansTabKey, data: PlansPageData): string | null {
 function PlansPage() {
   const [activeTab, setActiveTab] = useState<PlansTabKey>("plans");
   const data = usePlansPageData();
+  const stats = useDashboardStats();
   const { plans, discounts } = data;
   const planPanel = usePanelState(plans.clearSaveError);
   const discountPanel = usePanelState(discounts.clearSaveError);
@@ -180,7 +141,7 @@ function PlansPage() {
     if (tab === "subscribers") data.requestSubscribers();
   };
 
-  const actions: Record<PlansTabKey, HeaderAction | null> = {
+  const actions: Record<PlansTabKey, ToolbarAction | null> = {
     plans: {
       label: "Crear plan",
       onClick: planPanel.openCreate,
@@ -205,55 +166,62 @@ function PlansPage() {
   return (
     <AdminLayout>
       <div
-        className="flex min-h-full flex-col gap-5 px-5 py-6 md:gap-0 md:px-8 md:pt-8 md:pb-10 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-16"
+        className="flex min-h-full flex-col gap-8 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-10"
         data-testid="plans-page"
       >
-        <PageHeader
-          subtitle={headerSubtitle(activeTab, data)}
-          action={action}
+        <AdminPageHeader
+          title="Planes y pagos"
+          subtitle="Ingresos, suscripciones y cobros pendientes"
+          titleId={PLANS_PAGE_TITLE_ID}
+          actions={
+            <RangeSelector
+              value={stats.days}
+              onChange={stats.setDays}
+              disabled={stats.isInitialLoading}
+              loading={stats.isRefetching}
+            />
+          }
         />
 
-        <div className="md:mt-2">
+        <PlansOverview
+          stats={stats.stats}
+          loading={stats.isInitialLoading}
+          error={stats.error}
+          onRetry={stats.refetch}
+        />
+
+        <div className="flex flex-col gap-5">
           <LedgerTabs
             tabs={TABS}
             activeId={activeTab}
             onChange={changeTab}
             label="Secciones de planes"
           />
-        </div>
 
-        {/* Figma 375: the create action drops below the tabs, full width. */}
-        {action && (
-          <LedgerButton
-            onClick={action.onClick}
-            className="w-full md:hidden"
-            data-testid={`${action.testId}-mobile`}
-          >
-            {action.label}
-          </LedgerButton>
-        )}
+          <PlansToolbar summary={headerSubtitle(activeTab, data)} action={action} />
 
-        <div className="min-w-0 md:mt-6">
-          {activeTab === "plans" && (
-            <PlansTab
-              plans={plans}
-              onCreate={planPanel.openCreate}
-              onEdit={planPanel.openEdit}
-            />
-          )}
-          {activeTab === "discounts" && (
-            <DiscountsTab
-              rows={data.discountRows}
-              loading={data.discountsLoading}
-              error={data.discountsError}
-              onRetry={data.retryDiscounts}
-              onCreate={discountPanel.openCreate}
-              onEdit={discountPanel.openEdit}
-            />
-          )}
-          {activeTab === "subscribers" && (
-            <SubscribersTab subscribers={data.subscribers} />
-          )}
+          <div className="min-w-0">
+            {activeTab === "plans" && (
+              <PlansTab
+                plans={plans}
+                onCreate={planPanel.openCreate}
+                onEdit={planPanel.openEdit}
+              />
+            )}
+            {activeTab === "discounts" && (
+              <DiscountsTab
+                rows={data.discountRows}
+                loading={data.discountsLoading}
+                error={data.discountsError}
+                onRetry={data.retryDiscounts}
+                onCreate={discountPanel.openCreate}
+                onEdit={discountPanel.openEdit}
+              />
+            )}
+            {activeTab === "subscribers" && (
+              <SubscribersTab subscribers={data.subscribers} />
+            )}
+          </div>
         </div>
       </div>
 

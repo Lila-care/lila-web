@@ -57,7 +57,7 @@ export function FormQuestionBuilder({
     <div className="space-y-4" data-testid="question-builder">
       {questions.length === 0 && (
         <p
-          className="text-sm text-gray-400"
+          className="text-sm text-text-muted"
           data-testid="question-builder-empty"
         >
           Todavía no hay preguntas. Agrega al menos una.
@@ -67,13 +67,13 @@ export function FormQuestionBuilder({
       {questions.map((question, index) => (
         <div
           key={index}
-          className="rounded-lg border border-gray-200 p-4 space-y-3"
+          className="rounded-lg border border-border-default p-4 space-y-3"
           data-testid="question-item"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-text-primary mb-1">
                   Texto de la pregunta
                 </label>
                 <input
@@ -82,13 +82,13 @@ export function FormQuestionBuilder({
                   onChange={(e) =>
                     updateQuestion(index, { text: e.target.value })
                   }
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   data-testid="question-text"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-text-primary mb-1">
                   Key (identificador)
                 </label>
                 <input
@@ -97,14 +97,14 @@ export function FormQuestionBuilder({
                   onChange={(e) =>
                     updateQuestion(index, { key: e.target.value })
                   }
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                   data-testid="question-key"
                 />
               </div>
 
               <div className="flex gap-4 items-end">
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-medium text-text-primary mb-1">
                     Tipo
                   </label>
                   <select
@@ -114,7 +114,7 @@ export function FormQuestionBuilder({
                         type: e.target.value as QuestionType,
                       })
                     }
-                    className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     data-testid="question-type"
                   >
                     {QUESTION_TYPES.map((type) => (
@@ -125,7 +125,7 @@ export function FormQuestionBuilder({
                   </select>
                 </div>
 
-                <label className="flex items-center gap-2 text-sm text-gray-700 pb-2.5">
+                <label className="flex items-center gap-2 text-sm text-text-primary pb-2.5">
                   <input
                     type="checkbox"
                     checked={question.config?.required ?? true}
@@ -140,7 +140,7 @@ export function FormQuestionBuilder({
 
               {question.config?.type === "select" && (
                 <div>
-                  <label className="block text-xs font-medium text-gray-700 mb-1">
+                  <label className="block text-xs font-medium text-text-primary mb-1">
                     Opciones (separadas por coma)
                   </label>
                   <input
@@ -154,7 +154,7 @@ export function FormQuestionBuilder({
                           .filter((o) => o.length > 0),
                       })
                     }
-                    className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
                     placeholder="opción 1, opción 2, opción 3"
                     data-testid="question-options"
                   />
@@ -165,7 +165,7 @@ export function FormQuestionBuilder({
             <button
               type="button"
               onClick={() => removeQuestion(index)}
-              className="text-sm text-red-600 hover:underline"
+              className="text-sm text-destructive hover:underline"
               data-testid="question-remove"
             >
               Eliminar

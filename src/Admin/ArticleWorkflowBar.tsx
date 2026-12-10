@@ -42,7 +42,7 @@ export function ArticleWorkflowBar({
   const blockedByDraft = isDirty || busy;
 
   return (
-    <div className="space-y-3 rounded-[12px] border border-gray-200 bg-gray-50 p-3">
+    <div className="space-y-3 rounded-[12px] border border-border-default bg-surface-muted p-3">
       <div className="flex flex-wrap items-center gap-2">
         {mode === "edit" && (
           <button
@@ -108,10 +108,10 @@ export function ArticleWorkflowBar({
 
       {isDirty && (
         <p
-          className="text-sm text-amber-800"
+          className="text-sm text-status-warning-text"
           data-testid="article-unsaved-hint"
         >
-          Tienes cambios sin guardar.
+          Tenés cambios sin guardar.
           {editResetsReview(article.status) &&
             ` Al guardar se crea la versión v${article.version + 1} y vuelve a borrador: necesitará revisión médica de nuevo.`}
         </p>
@@ -119,10 +119,10 @@ export function ArticleWorkflowBar({
 
       {confirmingArchive && (
         <div
-          className="flex flex-col gap-3 rounded-[10px] border border-red-200 bg-white p-3 sm:flex-row sm:items-center"
+          className="flex flex-col gap-3 rounded-[10px] border border-status-danger-dot bg-surface-default p-3 sm:flex-row sm:items-center"
           data-testid="article-archive-confirm"
         >
-          <p className="text-sm text-gray-700 sm:mr-auto">
+          <p className="text-sm text-text-secondary sm:mr-auto">
             ¿Archivar este artículo? Dejará de verse en la app.
           </p>
           <div className="flex gap-2">

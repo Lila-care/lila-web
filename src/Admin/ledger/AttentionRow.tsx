@@ -4,18 +4,13 @@ import { formatRelativeDate } from "@/Admin/dashboardFormat";
 import { StageMarker } from "@/Admin/ledger/StageMarker";
 import {
   ATTENTION_MARKERS,
+  attentionReferenceTime,
   describeAttentionReason,
 } from "@/Admin/usersFormat";
 
 interface AttentionRowProps {
   user: DashboardUserListItemDto;
   href: string;
-}
-
-// Right-hand time: when the stall started to matter — the last onboarding progress, else the
-// last activity, else the signup.
-function referenceTime(user: DashboardUserListItemDto): string {
-  return user.onboarding?.updatedAt ?? user.lastActivityAt ?? user.createdAt;
 }
 
 // Figma AttentionRow (886:2185): email over a marker + reason line; right side = relative
@@ -51,7 +46,7 @@ export function AttentionRow({ user, href }: AttentionRowProps) {
         </span>
         <span className="flex w-23 shrink-0 flex-col items-end gap-0.5">
           <span className="type-body-sm text-text-secondary">
-            {formatRelativeDate(referenceTime(user))}
+            {formatRelativeDate(attentionReferenceTime(user))}
           </span>
           <span className="type-caption-medium text-teal-700">Ver usuaria ›</span>
         </span>
