@@ -8,7 +8,7 @@ export interface AdminNavLink {
   id: string;
   href: string;
   label: string;
-  // Mobile bottom tab only: 7 sections leave ~53px per tab, too narrow for a long label.
+  // Mobile bottom tab only: 8 sections leave ~47px per tab, too narrow for a long label.
   tabLabel?: string;
   icon: LucideIcon;
 }

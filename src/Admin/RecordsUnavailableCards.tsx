@@ -1,21 +1,15 @@
-import { DefinitionTip } from "@/Admin/ledger/DefinitionTip";
-import { MissingValue } from "@/Admin/ledger/MissingValue";
 import {
   RECORDS_BLOCK_TITLES,
   type RecordsBlockKey,
 } from "@/Admin/recordsBlockKeys";
-import { SummaryCard } from "@/Admin/SummaryLayout";
+import { UnavailableCard, type UnavailableCardProps } from "@/Admin/UnavailableCard";
 
 type UnavailableKey = Exclude<RecordsBlockKey, "habit" | "weekly">;
 
-interface UnavailableCopy {
-  subtitle: string;
-  // What the card will show once the BE serves it (read by the ⓘ).
-  definition: string;
-  // Why it is empty today.
-  reason: string;
-  footnote?: string;
-}
+type UnavailableCopy = Pick<
+  UnavailableCardProps,
+  "subtitle" | "definition" | "reason" | "footnote"
+>;
 
 const COPY: Record<UnavailableKey, UnavailableCopy> = {
   symptoms: {
@@ -39,37 +33,16 @@ const COPY: Record<UnavailableKey, UnavailableCopy> = {
   },
 };
 
-// A chart card whose data the BE does not serve yet. It keeps its place, title and subtitle
-// from the frame and says so, with no invented rows or figures.
 export function RecordsUnavailableCard({ blockKey }: { blockKey: UnavailableKey }) {
-  const copy = COPY[blockKey];
-  const title = RECORDS_BLOCK_TITLES[blockKey];
+  const { subtitle, definition, reason, footnote } = COPY[blockKey];
   return (
-    <SummaryCard
-      id={`records-${blockKey}-title`}
-      title={title}
-      subtitle={copy.subtitle}
-      aside={
-        <DefinitionTip
-          label={`¿Qué muestra ${title}?`}
-          testId={`records-${blockKey}-definition`}
-          placement="end"
-        >
-          {copy.definition}
-        </DefinitionTip>
-      }
-      testId={`records-${blockKey}`}
-    >
-      <div
-        className="flex min-h-40 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-default px-4 py-8 text-center"
-        data-testid={`records-${blockKey}-missing`}
-      >
-        <MissingValue label="No disponible aún" />
-        <p className="type-body-sm text-text-muted">{copy.reason}</p>
-      </div>
-      {copy.footnote && (
-        <p className="type-body-sm text-text-muted">{copy.footnote}</p>
-      )}
-    </SummaryCard>
+    <UnavailableCard
+      title={RECORDS_BLOCK_TITLES[blockKey]}
+      subtitle={subtitle}
+      definition={definition}
+      reason={reason}
+      footnote={footnote}
+      testIdBase={`records-${blockKey}`}
+    />
   );
 }

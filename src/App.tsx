@@ -8,6 +8,7 @@ import DashboardPage from "./Admin/DashboardPage";
 import AttentionPage from "./Admin/AttentionPage";
 import UsersPage from "./Admin/UsersPage";
 import ReportsPage from "./Admin/ReportsPage";
+import ConversationsPage from "./Admin/ConversationsPage";
 import Login from "./Admin/Login";
 import ChangePassword from "./Admin/ChangePassword";
 import AuthCallback from "./Admin/AuthCallback";
@@ -75,6 +76,14 @@ const App = () => {
           component={() => (
             <ProtectedRoute>
               <ReportsPage />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path="/admin/conversations"
+          component={() => (
+            <ProtectedRoute>
+              <ConversationsPage />
             </ProtectedRoute>
           )}
         />

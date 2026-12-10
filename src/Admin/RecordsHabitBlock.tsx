@@ -4,7 +4,7 @@ import { KpiInformative } from "@/Admin/ledger/KpiInformative";
 import { KpiNavigable } from "@/Admin/ledger/KpiNavigable";
 import { MissingValue } from "@/Admin/ledger/MissingValue";
 import { RECORDS_BLOCK_TITLES } from "@/Admin/recordsBlockKeys";
-import { SummarySection } from "@/Admin/SummaryLayout";
+import { KPI_ROW_CLASS, SummarySection } from "@/Admin/SummaryLayout";
 import { cycleCoverageShare } from "@/Admin/recordsMetrics";
 
 const UNAVAILABLE_LABEL = "No disponible aún";
@@ -35,7 +35,7 @@ export function RecordsHabitBlock({ stats }: { stats: DashboardStatsDto }) {
           usuarias empiecen a registrar, vas a ver el hábito acá.
         </p>
       )}
-      <div className="grid grid-cols-1 gap-x-6 gap-y-8 min-[480px]:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_17.5rem]">
+      <div className={KPI_ROW_CLASS}>
         <KpiInformative
           testId="kpi-cycle-coverage"
           label="Con ciclo registrado"

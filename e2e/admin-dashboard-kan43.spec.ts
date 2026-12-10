@@ -301,7 +301,7 @@ test.describe("Admin Dashboard — ingresos, tier y usuarias recientes (Ledger v
     await expect(page.getByTestId("recent-user-row")).toHaveCount(1);
 
     // Sin header de columnas a 375; línea 2 = "N conv. · N reportes".
-    await expect(page.getByText("Conversaciones", { exact: true })).toBeHidden();
+    await expect(page.getByTestId("recent-users-section").getByText("Conversaciones", { exact: true })).toBeHidden();
     await expect(page.getByTestId("recent-user-row")).toContainText(
       "5 conv. · 3 reportes",
     );

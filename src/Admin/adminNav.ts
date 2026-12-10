@@ -5,6 +5,7 @@ import {
   ClipboardList,
   CreditCard,
   LayoutDashboard,
+  MessageCircle,
   Users,
 } from "lucide-react";
 import type { AdminNavLink } from "@/Admin/AdminNavItem";
@@ -17,9 +18,8 @@ export interface AdminNavGroup {
   links: AdminNavLink[];
 }
 
-// Only routes that exist today. "Conversaciones" (KAN-227) and "Configuración" (no ticket) are
-// left out on purpose: a menu entry without a page is a dead link. "Registros de ciclo" keeps
-// pointing at the current Reportes page until KAN-226 redesigns it.
+// Only routes that exist today. "Configuración" (no ticket) is left out on purpose: a menu
+// entry without a page is a dead link.
 export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     id: "overview",
@@ -43,6 +43,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         label: "Registros de ciclo",
         tabLabel: "Registros",
         icon: Calendar,
+      },
+      {
+        id: "conversations",
+        href: "/admin/conversations",
+        label: "Conversaciones",
+        tabLabel: "Chat",
+        icon: MessageCircle,
       },
     ],
   },

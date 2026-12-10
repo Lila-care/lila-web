@@ -83,3 +83,12 @@ export function SummaryCard({
     </section>
   );
 }
+
+// Two panels side by side from `xl` (Figma 1219:667 / 1219:1064: ~60/40), each keeping its own
+// height; stacked below.
+export const CHART_ROW_CLASS =
+  "grid min-w-0 items-start gap-6 xl:grid-cols-[3fr_2fr]";
+
+// Row of KPIs plus a fourth card of its own width (Hábito de registro, Uso del chat).
+export const KPI_ROW_CLASS =
+  "grid grid-cols-1 gap-x-6 gap-y-8 min-[480px]:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_17.5rem]";

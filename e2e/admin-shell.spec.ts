@@ -45,6 +45,7 @@ const SIDEBAR_ROUTES: { path: string; id: string; label: string }[] = [
   { path: "/admin/dashboard", id: "dashboard", label: "Resumen" },
   { path: "/admin/users", id: "users", label: "Usuarias" },
   { path: "/admin/reports", id: "reports", label: "Registros de ciclo" },
+  { path: "/admin/conversations", id: "conversations", label: "Conversaciones" },
   { path: "/admin/forms", id: "forms", label: "Formularios" },
   { path: "/admin/content", id: "content", label: "Artículos de Aprende" },
   { path: "/admin/notifications", id: "notifications", label: "Notificaciones" },
@@ -64,7 +65,6 @@ test.describe("Admin shell — sidebar por grupos (AC-1)", () => {
     await expect(page.getByTestId("nav-group-business")).toHaveText("Negocio");
     const links = sidebar.getByRole("link");
     await expect(links).toHaveText(SIDEBAR_ROUTES.map((route) => route.label));
-    await expect(sidebar.getByRole("link", { name: "Conversaciones" })).toHaveCount(0);
     await expect(sidebar.getByText("Configuración")).toHaveCount(0);
     await expect(sidebar.locator("a")).toHaveCount(SIDEBAR_ROUTES.length);
   });
@@ -177,25 +177,25 @@ test.describe("Admin shell — responsive (AC-3)", () => {
     });
   }
 
-  test("768px — rail de 80px con los 7 ítems, sin etiquetas de grupo", async ({ page }) => {
+  test("768px — rail de 80px con los 8 ítems, sin etiquetas de grupo", async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
     await seed(page, ADMIN_ROLES);
     await page.goto(`${BASE_URL}/admin/dashboard`);
     const sidebar = page.getByTestId("admin-sidebar");
     expect((await sidebar.boundingBox())?.width).toBe(80);
-    await expect(sidebar.getByRole("link")).toHaveCount(7);
+    await expect(sidebar.getByRole("link")).toHaveCount(8);
     await expect(page.getByTestId("nav-group-users")).toBeHidden();
     await expect(page.getByTestId("admin-user-name")).toBeHidden();
     await expect(page.getByTestId("logout-button")).toBeVisible();
   });
 
-  test("375px — tab bar con los 7 ítems, navega y marca la activa", async ({ page }) => {
+  test("375px — tab bar con los 8 ítems, navega y marca la activa", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 });
     await seed(page, ADMIN_ROLES);
     await page.goto(`${BASE_URL}/admin/dashboard`);
     const tabBar = page.getByTestId("admin-tab-bar");
     await expect(page.getByTestId("admin-sidebar")).toBeHidden();
-    await expect(tabBar.getByRole("link")).toHaveCount(7);
+    await expect(tabBar.getByRole("link")).toHaveCount(8);
     await tabBar.getByTestId("tab-item-reports").click();
     await expect(page).toHaveURL(/\/admin\/reports$/);
     await expect(tabBar.getByTestId("tab-item-reports")).toHaveAttribute(

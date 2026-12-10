@@ -685,7 +685,7 @@ test.describe("Admin Plans — navegación y responsive", () => {
       "aria-current",
       "page",
     );
-    await expect(tabBar.getByRole("link")).toHaveCount(7); // Resumen, Usuarias, Registros, Formularios, Planes, Avisos, Aprende
+    await expect(tabBar.getByRole("link")).toHaveCount(8); // Resumen, Usuarias, Registros, Chat, Formularios, Planes, Avisos, Aprende
 
     // Crear plan pasa debajo de las tabs, a todo el ancho.
     await expect(page.getByTestId("plans-create-button")).toBeHidden();

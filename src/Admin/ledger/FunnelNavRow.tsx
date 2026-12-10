@@ -1,12 +1,14 @@
 import { Link } from "wouter";
 import { formatCount, formatPercent } from "@/Admin/dashboardFormat";
 import { LedgerBar } from "@/Admin/ledger/LedgerBar";
+import { MissingValue } from "@/Admin/ledger/MissingValue";
 import { NavChevron } from "@/Admin/ledger/NavChevron";
 import { NAV_ROW_STATE_CLASS } from "@/Admin/ledger/navigableStyles";
 
 interface FunnelNavRowProps {
   label: string;
-  count: number;
+  // null = the backend has no count for this step: the row says so instead of drawing numbers.
+  count: number | null;
   // Share of the previous step (0..1); null when that step is empty (a dash, not a made-up 0 %).
   ratio: number | null;
   // Share of the first step drawn by the bar (defaults to `ratio`).
@@ -45,16 +47,24 @@ export function FunnelNavRow({
         className="hidden h-1.5 min-w-0 flex-1 shrink bg-surface-muted sm:block sm:w-38.5 sm:flex-none"
         fillClassName="bg-brand-primary"
       />
-      <span className="type-body-md w-9 shrink-0 text-right font-semibold tabular-nums text-text-primary">
-        {formatCount(count)}
-      </span>
-      <span className="type-body-sm w-11 shrink-0 text-right tabular-nums text-text-muted">
-        {ratio === null ? "—" : formatPercent(ratio)}
-      </span>
-      <span className="type-body-sm hidden shrink-0 text-right text-status-danger-text md:block md:w-34">
-        {dropped !== undefined &&
-          `−${formatCount(dropped)} ${droppedLabel}`}
-      </span>
+      {count === null ? (
+        <span className="type-body-md ml-auto shrink-0 text-right">
+          <MissingValue label="No disponible aún" />
+        </span>
+      ) : (
+        <>
+          <span className="type-body-md w-9 shrink-0 text-right font-semibold tabular-nums text-text-primary">
+            {formatCount(count)}
+          </span>
+          <span className="type-body-sm w-11 shrink-0 text-right tabular-nums text-text-muted">
+            {ratio === null ? "—" : formatPercent(ratio)}
+          </span>
+          <span className="type-body-sm hidden shrink-0 text-right text-status-danger-text md:block md:w-34">
+            {dropped !== undefined &&
+              `−${formatCount(dropped)} ${droppedLabel}`}
+          </span>
+        </>
+      )}
       {href ? <NavChevron /> : <span className="size-4 shrink-0" aria-hidden="true" />}
     </>
   );
