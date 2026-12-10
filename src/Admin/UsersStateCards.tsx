@@ -61,6 +61,8 @@ export function UsersStateCards({ totals, selected }: UsersStateCardsProps) {
             <KpiNavigable
               key={key}
               status={STATE_VARIANT[key]}
+              label={STATE_LABELS[key]}
+              roomy
               value={value}
               description={
                 available

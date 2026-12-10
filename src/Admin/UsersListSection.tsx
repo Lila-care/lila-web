@@ -119,21 +119,21 @@ export function UsersListSection({ totals }: UsersListSectionProps) {
               Página {filters.page} de {totalPages}
             </span>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               disabled={filters.page <= 1}
               onClick={() => setFilters({ page: filters.page - 1 })}
-              className="rounded-sm border-border-strong"
+              className="rounded-sm border-0 bg-surface-brand-light text-brand-primary hover:bg-surface-brand-medium disabled:bg-surface-muted disabled:text-text-muted disabled:opacity-100"
               data-testid="users-prev-page"
             >
               Anterior
             </Button>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               disabled={filters.page >= totalPages}
               onClick={() => setFilters({ page: filters.page + 1 })}
-              className="rounded-sm border-border-strong"
+              className="rounded-sm border-0 bg-surface-brand-light text-brand-primary hover:bg-surface-brand-medium disabled:bg-surface-muted disabled:text-text-muted disabled:opacity-100"
               data-testid="users-next-page"
             >
               Siguiente

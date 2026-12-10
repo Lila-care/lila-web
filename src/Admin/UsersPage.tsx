@@ -17,7 +17,7 @@ function UsersPage() {
   return (
     <AdminLayout>
       <div
-        className="flex min-h-full min-w-0 flex-col gap-8 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-10"
+        className="flex min-h-full min-w-0 flex-col gap-7 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-10"
         data-testid="users-page"
       >
         {state ? (

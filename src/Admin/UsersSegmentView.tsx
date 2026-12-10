@@ -19,7 +19,7 @@ export function UsersSegmentView({ state, totals }: UsersSegmentViewProps) {
   const subtitle = `${count === null ? "Usuarias" : `${formatCount(count)} usuarias`} ${STATE_DEFINITIONS[state]}`;
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
         <nav aria-label="Breadcrumb" data-testid="users-breadcrumb">
           <ol className="type-body-sm flex flex-wrap items-center gap-2 text-text-secondary">
             <li>

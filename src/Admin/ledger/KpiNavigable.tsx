@@ -22,6 +22,8 @@ interface KpiNavigableProps {
   // lista ✓"). `dimmed` fades the other cards of the row while one is selected.
   selected?: boolean;
   dimmed?: boolean;
+  // More air above the destination line (the 156px cards of the Usuarias frames).
+  roomy?: boolean;
   // Dev catalog only: render the hover state statically.
   previewHover?: boolean;
 }
@@ -42,6 +44,7 @@ export function KpiNavigable({
   fluid = false,
   selected = false,
   dimmed = false,
+  roomy = false,
   previewHover = false,
 }: KpiNavigableProps) {
   const widthClass = fluid ? "w-full" : "w-51";
@@ -58,7 +61,7 @@ export function KpiNavigable({
       <span className="type-body-sm mt-1 leading-3.75! text-text-muted">{description}</span>
       {href !== null && (
         <span
-          className="type-body-sm mt-1 text-brand-primary"
+          className={`type-body-sm ${roomy ? "mt-3" : "mt-1"} text-brand-primary`}
           data-testid={`${testId}-destination`}
         >
           {selected ? "Viendo esta lista ✓" : `${destinationLabel} →`}

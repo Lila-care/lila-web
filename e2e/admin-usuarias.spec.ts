@@ -510,3 +510,46 @@ test.describe("Usuarias — responsive", () => {
     });
   }
 });
+
+test.describe("Usuarias — AC-4 retención por cohorte: datos disponibles o vacío explícito", () => {
+  test("con `retention` en el mock: agregado real y la matriz semanal dice «No disponible aún»", async ({ page }) => {
+    await openUsuarias(page);
+
+    const card = page.getByTestId("users-cohort");
+    await expect(card.getByRole("heading", { name: "Retención por cohorte" })).toBeVisible();
+    await expect(page.getByTestId("users-cohort-aggregate")).toContainText(
+      "En los últimos 30 días: 80 de 189 nuevas usuarias volvieron (42 %).",
+    );
+    // La API no trae la matriz semana a semana: vacío explícito, sin celdas inventadas.
+    await expect(page.getByTestId("users-cohort-empty")).toContainText("No disponible aún");
+    await expect(page.getByTestId("users-cohort-empty")).toContainText("retención semana a semana");
+    await expect(card.locator('[data-testid^="cohort-cell"]')).toHaveCount(0);
+  });
+
+  test("sin registros nuevos en el rango: guion, no «0 %», y el vacío explícito sigue", async ({ page }) => {
+    await openUsuarias(page, {
+      stats: { retention: { newUsersInRange: 0, returned: 0, rate: 0, unconfirmedCount: 0 } },
+    });
+
+    await expect(page.getByTestId("users-cohort-aggregate")).toContainText("no hubo registros nuevos");
+    await expect(page.getByTestId("users-cohort-aggregate")).toContainText("(—)");
+    await expect(page.getByTestId("users-cohort")).not.toContainText("0 %");
+    await expect(page.getByTestId("users-cohort-empty")).toContainText("No disponible aún");
+  });
+
+  test("si el pedido de estadísticas falla: error con reintento y la tarjeta no inventa datos", async ({ page }) => {
+    await seedAuthToken(page);
+    await mockUsuarias(page);
+    let fail = true;
+    await page.route(isStats, (route) =>
+      fail ? fulfillJson(route, { message: "boom" }, 500) : fulfillJson(route, buildStats()),
+    );
+    await page.goto(`${BASE_URL}/admin/users`);
+
+    await expect(page.getByTestId("users-stats-error")).toBeVisible();
+    await expect(page.getByTestId("users-cohort")).toHaveCount(0);
+    fail = false;
+    await page.getByTestId("users-stats-error").getByRole("button", { name: "Reintentar" }).click();
+    await expect(page.getByTestId("users-cohort-empty")).toBeVisible();
+  });
+});

@@ -21,7 +21,7 @@ function buildSteps(stats: DashboardStatsDto): Step[] {
     { testId: "users-funnel-confirmed", label: "Correo confirmado", count: funnel.confirmed, droppedLabel: "sin confirmar" },
     { testId: "users-funnel-onboardingStarted", label: "Onboarding iniciado", count: funnel.onboardingStarted, droppedLabel: "no empezaron" },
     { testId: "users-funnel-onboardingCompleted", label: "Onboarding completo", count: funnel.onboardingCompleted, droppedLabel: "se quedaron", href: buildUsersHref({ stage: "onboarding_completed", from, to }) },
-    { testId: "users-funnel-firstCycleReport", label: "Primer registro de ciclo", count: funnel.firstCycleReport, droppedLabel: "sin registrar" },
+    { testId: "users-funnel-firstCycleReport", label: "Primer registro", count: funnel.firstCycleReport, droppedLabel: "sin registrar" },
     { testId: "users-funnel-firstConversation", label: "Primera conversación", count: funnel.firstConversation, droppedLabel: "sin conversar" },
   ];
 }

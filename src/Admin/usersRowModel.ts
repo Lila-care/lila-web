@@ -40,7 +40,7 @@ export function describeOnboardingProgress(
     return { filled: segments, segments, label: "Completo" };
   }
   if (!user.onboarding || user.onboarding.totalQuestions <= 0) {
-    return { filled: 0, segments, label: "Sin empezar" };
+    return { filled: 0, segments, label: "No inició" };
   }
   const { currentQuestionIndex, totalQuestions } = user.onboarding;
   const done = Math.min(Math.max(currentQuestionIndex, 0), totalQuestions);
