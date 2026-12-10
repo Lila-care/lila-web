@@ -8,6 +8,9 @@ export const ADMIN_ROLE = "admin";
 export const MEDICAL_REVIEWER_ROLE = "medical_reviewer";
 
 export const ADMIN_HOME_PATH = "/admin/dashboard";
+// "Ver todas →" of Requieren atención. Nested under the dashboard path so "Resumen" stays the
+// active menu item (the layout matches by prefix).
+export const ADMIN_ATTENTION_PATH = "/admin/dashboard/attention";
 export const CONTENT_HOME_PATH = "/admin/content";
 
 interface IdTokenGroupsClaim {

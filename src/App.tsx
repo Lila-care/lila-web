@@ -5,6 +5,7 @@ import "./App.css";
 import Terms from "./Terms";
 import DeleteAccountPage from "./DeleteAccount";
 import DashboardPage from "./Admin/DashboardPage";
+import AttentionPage from "./Admin/AttentionPage";
 import UsersPage from "./Admin/UsersPage";
 import ReportsPage from "./Admin/ReportsPage";
 import Login from "./Admin/Login";
@@ -18,6 +19,7 @@ import ArticleDetailPage from "./Admin/ArticleDetailPage";
 import ChatPage from "./Chat/ChatPage";
 import UserLogin from "./UserLogin";
 import ProtectedRoute from "./auth/ProtectedRoute";
+import { ADMIN_ATTENTION_PATH } from "./lib/adminRoles";
 import { AuthProvider } from "./auth/AuthContext";
 import HoyPage from "./Hoy";
 import CalendarioPage from "./Calendario";
@@ -48,6 +50,14 @@ const App = () => {
           component={() => (
             <ProtectedRoute>
               <DashboardPage />
+            </ProtectedRoute>
+          )}
+        />
+        <Route
+          path={ADMIN_ATTENTION_PATH}
+          component={() => (
+            <ProtectedRoute>
+              <AttentionPage />
             </ProtectedRoute>
           )}
         />

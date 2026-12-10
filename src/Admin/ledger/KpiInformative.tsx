@@ -9,7 +9,7 @@ interface KpiInformativeProps {
   definition: string;
   value: ReactNode;
   trend?: { direction: TrendDirection; text: string };
-  note?: string;
+  note?: ReactNode;
   // The backend has no previous-period value: say so instead of drawing a delta.
   variationUnavailable?: boolean;
   testId: string;
@@ -64,7 +64,9 @@ export function KpiInformative({
           vs. periodo anterior: No disponible aún
         </span>
       )}
-      {note && <span className="type-body-sm text-text-muted">{note}</span>}
+      {note && (
+        <div className="type-body-sm flex flex-col text-text-muted">{note}</div>
+      )}
     </div>
   );
 }

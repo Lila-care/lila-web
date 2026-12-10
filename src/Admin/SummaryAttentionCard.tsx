@@ -7,6 +7,7 @@ import { AttentionNavRow } from "@/Admin/ledger/AttentionNavRow";
 import { LedgerSkeleton } from "@/Admin/ledger/LedgerSkeleton";
 import { LedgerError } from "@/Admin/ledger/LedgerError";
 import { MissingValue } from "@/Admin/ledger/MissingValue";
+import { ADMIN_ATTENTION_PATH } from "@/lib/adminRoles";
 import { SummaryCard } from "@/Admin/SummaryLayout";
 
 const ATTENTION_LIMIT = 5;
@@ -77,7 +78,7 @@ export function SummaryAttentionCard({ hrefFor }: SummaryAttentionCardProps) {
 
       {!loading && !error && rows.length > 0 && (
         <Link
-          href="/admin/users"
+          href={ADMIN_ATTENTION_PATH}
           className="type-caption-medium self-start rounded-xs focus-visible:outline-2 focus-visible:outline-teal-700"
           data-testid="attention-view-all"
         >

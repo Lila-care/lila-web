@@ -17,6 +17,7 @@ import { pickAlert } from "@/Admin/userDetailAlertRules";
 import { useSelectedUser, useUsersFilters } from "@/Admin/useAdminUrl";
 import { useDetailPageLifecycle } from "@/Admin/useDetailPageLifecycle";
 import { describeLastActivity, rowStatus } from "@/Admin/usersRowModel";
+import { ADMIN_ATTENTION_PATH, ADMIN_HOME_PATH } from "@/lib/adminRoles";
 import { STATE_LABELS, stateFromFilters } from "@/Admin/usersStates";
 
 const PRIVACY_NOTE =
@@ -26,6 +27,13 @@ function useCrumbs(): DetailCrumb[] {
   const { path, closeHref } = useSelectedUser();
   const { filters } = useUsersFilters();
   const ficha: DetailCrumb = { label: "Ficha" };
+  if (path === ADMIN_ATTENTION_PATH) {
+    return [
+      { label: "← Resumen", href: ADMIN_HOME_PATH },
+      { label: "Requieren atención", href: closeHref },
+      ficha,
+    ];
+  }
   if (!path.startsWith("/admin/users")) {
     return [{ label: "← Resumen", href: closeHref }, ficha];
   }

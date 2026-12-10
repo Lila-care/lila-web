@@ -248,7 +248,7 @@ test.describe("Resumen — AC-2 navegación con el filtro en la URL", () => {
     await expect(page).toHaveURL(/\/admin\/users\?from=2026-09-09&to=2026-10-08$/);
   });
 
-  test("una fila de atención abre la ficha y «Ver todas» va a Usuarias", async ({
+  test("una fila de atención abre la ficha y «Ver todas» va a Requieren atención", async ({
     page,
   }) => {
     await openResumen(page);
@@ -262,7 +262,7 @@ test.describe("Resumen — AC-2 navegación con el filtro en la URL", () => {
     await page.goto(`${BASE_URL}/admin/dashboard`);
 
     await page.getByTestId("attention-view-all").click();
-    await expect(page).toHaveURL(/\/admin\/users$/);
+    await expect(page).toHaveURL(/\/admin\/dashboard\/attention$/);
   });
 
   test("«Pagos vencidos» lleva a Planes y pagos, con clic y con Enter", async ({
