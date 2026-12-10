@@ -37,10 +37,10 @@ export function ReviewDecisionPanel({
 
   return (
     <div
-      className="space-y-3 rounded-[12px] border border-blue-200 bg-blue-50/60 p-4"
+      className="space-y-3 rounded-[12px] border border-status-info-dot bg-status-info-bg p-4"
       data-testid={`${testIdPrefix}-review-panel`}
     >
-      <p className="text-sm font-semibold text-blue-900">Revisión médica</p>
+      <p className="text-sm font-semibold text-text-primary">Revisión médica</p>
       <div>
         <label htmlFor={notesId} className={LABEL}>
           Notas para el equipo
@@ -64,7 +64,7 @@ export function ReviewDecisionPanel({
         {notesError && (
           <p
             id={`${notesId}-error`}
-            className="mt-1 text-sm text-red-600"
+            className="mt-1 text-sm text-status-danger-text"
             data-testid={`${testIdPrefix}-review-notes-error`}
           >
             {notesError}

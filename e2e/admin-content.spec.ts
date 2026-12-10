@@ -164,7 +164,7 @@ test.describe("Admin Contenido — crear", () => {
     await page.getByTestId("generate-draft-submit").click();
 
     await expect(page.getByTestId("content-mutation-error")).toContainText(
-      "No se pudo generar el borrador, intenta de nuevo",
+      "No se pudo generar el borrador, intentá de nuevo",
     );
   });
 

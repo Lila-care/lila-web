@@ -25,14 +25,14 @@ export function ArticleSourcesEditor({
   return (
     <div className="space-y-3" data-testid="sources-editor">
       {sources.length === 0 && (
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-text-muted">
           Sin fuentes. Se necesita al menos una para enviar a revisión.
         </p>
       )}
       {sources.map((source, index) => (
         <div
           key={index}
-          className="grid gap-2 rounded-[10px] border border-gray-200 p-3 md:grid-cols-[1fr_1fr_180px_auto] md:items-center"
+          className="grid gap-2 rounded-[10px] border border-border-default p-3 md:grid-cols-[1fr_1fr_180px_auto] md:items-center"
           data-testid="source-editor-item"
         >
           <input
@@ -68,7 +68,7 @@ export function ArticleSourcesEditor({
             type="button"
             onClick={() => onChange(sources.filter((_, i) => i !== index))}
             disabled={disabled}
-            className={`${ICON_BUTTON} justify-self-end hover:bg-red-50 hover:text-red-700`}
+            className={`${ICON_BUTTON} justify-self-end hover:bg-status-danger-bg hover:text-status-danger-text`}
             aria-label={`Eliminar fuente ${index + 1}`}
           >
             <Trash2 className="size-4" />

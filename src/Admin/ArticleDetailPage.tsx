@@ -52,15 +52,15 @@ function ArticleDetailPage() {
   return (
     <AdminLayout>
       <div
-        className="min-h-full px-4 py-6 md:p-10"
+        className="flex min-h-full flex-col gap-6 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-10"
         data-testid="article-detail-page"
       >
         <Link
           href="/admin/content"
-          className="mb-4 inline-flex items-center gap-1 text-sm"
+          className="type-body-sm inline-flex items-center gap-1 self-start"
         >
-          <ArrowLeft className="size-4 text-gray-500" aria-hidden="true" />
-          <span className="text-gray-600">Contenido</span>
+          <ArrowLeft className="size-4 text-text-muted" aria-hidden="true" />
+          <span className="text-text-secondary">Artículos de Aprende</span>
         </Link>
         {article && error && (
           // A failed reload keeps the last loaded version on screen, but says so.
@@ -202,7 +202,7 @@ function ArticleWorkspace({
 
       {validationError && (
         <p
-          className="text-sm text-red-600"
+          className="text-sm text-status-danger-text"
           data-testid="article-validation-error"
         >
           {validationError}
@@ -226,7 +226,7 @@ function ArticleWorkspace({
       ) : (
         <div className="mx-auto max-w-5xl space-y-5">
           {isDirty && (
-            <p className="text-sm text-amber-700">
+            <p className="text-sm text-status-warning-text">
               Vista previa con cambios sin guardar.
             </p>
           )}
@@ -261,14 +261,14 @@ function ArticleHeader({ article }: { article: LearnArticle }) {
     <header className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <h1
-          className="min-w-0 break-words text-xl font-semibold text-gray-900 md:text-2xl"
+          className="min-w-0 break-words font-[Poppins] text-xl leading-8 font-semibold text-brand-dark md:text-2xl"
           data-testid="article-heading"
         >
           {article.title || "Sin título"}
         </h1>
         <ContentStatusBadge status={article.status} />
       </div>
-      <p className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-gray-500">
+      <p className="type-body-md flex flex-wrap gap-x-3 gap-y-1 text-text-secondary">
         <span data-testid="article-version">v{article.version}</span>
         {article.published && (
           <span data-testid="article-published-version">
@@ -297,7 +297,7 @@ function ModeToggle({
     <div
       role="radiogroup"
       aria-label="Modo"
-      className="inline-flex gap-1 rounded-[10px] bg-gray-100 p-1"
+      className="inline-flex gap-1 rounded-[10px] bg-surface-muted p-1"
     >
       {options.map((option) => (
         <button
@@ -309,8 +309,8 @@ function ModeToggle({
           className={cn(
             "rounded-[8px] px-3 py-1.5 text-sm",
             mode === option.id
-              ? "bg-white font-semibold text-gray-900 shadow-sm"
-              : "text-gray-600 hover:text-gray-900",
+              ? "bg-surface-default font-semibold text-text-primary shadow-sm"
+              : "text-text-secondary hover:text-text-primary",
           )}
           data-testid={`article-mode-${option.id}`}
         >

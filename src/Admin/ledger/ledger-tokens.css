@@ -34,6 +34,8 @@
    */
   --status-success-dot: #22c55e;
   --status-success-bg: #f0fdf4;
+  /* Verde de texto/acción de éxito (Publicado, Publicar): mismo valor que --teal-700. */
+  --status-success-text: var(--teal-700);
   --status-warning-dot: #f59e0b;
   --status-warning-bg: #fffbeb;
   --status-warning-text: #b45309;
@@ -56,6 +58,7 @@
   --radius-xs: var(--radius-xs);
   --color-status-success-dot: var(--status-success-dot);
   --color-status-success-bg: var(--status-success-bg);
+  --color-status-success-text: var(--status-success-text);
   --color-status-warning-dot: var(--status-warning-dot);
   --color-status-warning-bg: var(--status-warning-bg);
   --color-status-warning-text: var(--status-warning-text);

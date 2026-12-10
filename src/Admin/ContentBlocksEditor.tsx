@@ -69,7 +69,7 @@ function BlockField({ block, index, disabled, onChange }: BlockFieldProps) {
           className={INPUT}
           data-testid="block-field"
         />
-        <p className="mt-1 text-xs text-gray-500">Un elemento por línea.</p>
+        <p className="mt-1 text-xs text-text-muted">Un elemento por línea.</p>
       </>
     );
   }
@@ -86,7 +86,7 @@ function BlockField({ block, index, disabled, onChange }: BlockFieldProps) {
         className={INPUT}
         data-testid="block-field"
       />
-      <p className="mt-1 text-xs text-gray-500">Usa **texto** para negrita.</p>
+      <p className="mt-1 text-xs text-text-muted">Usá **texto** para negrita.</p>
     </>
   );
 }
@@ -108,8 +108,8 @@ export function ContentBlocksEditor({
   return (
     <div className="space-y-3" data-testid="blocks-editor">
       {blocks.length === 0 && (
-        <p className="rounded-[10px] border border-dashed border-gray-300 p-4 text-center text-sm text-gray-500">
-          El artículo todavía no tiene contenido. Agrega un bloque para empezar.
+        <p className="rounded-[10px] border border-dashed border-border-strong p-4 text-center text-sm text-text-muted">
+          El artículo todavía no tiene contenido. Agregá un bloque para empezar.
         </p>
       )}
       {blocks.map((block, index) => (
@@ -117,14 +117,14 @@ export function ContentBlocksEditor({
           key={index}
           className={
             block.type === "callout"
-              ? "rounded-[10px] border border-rose-200 bg-rose-50/50 p-3"
-              : "rounded-[10px] border border-gray-200 p-3"
+              ? "rounded-[10px] border border-status-danger-dot bg-status-danger-bg p-3"
+              : "rounded-[10px] border border-border-default p-3"
           }
           data-testid="block-editor-item"
           data-block-type={block.type}
         >
           <div className="mb-2 flex items-center gap-1">
-            <span className="mr-auto text-xs font-semibold uppercase tracking-wide text-gray-500">
+            <span className="mr-auto text-xs font-semibold uppercase tracking-wide text-text-muted">
               {BLOCK_LABEL[block.type]}
             </span>
             <button
@@ -151,7 +151,7 @@ export function ContentBlocksEditor({
               type="button"
               onClick={() => onChange(blocks.filter((_, i) => i !== index))}
               disabled={disabled}
-              className={`${ICON_BUTTON} hover:bg-red-50 hover:text-red-700`}
+              className={`${ICON_BUTTON} hover:bg-status-danger-bg hover:text-status-danger-text`}
               aria-label={`Eliminar bloque ${index + 1}`}
               data-testid="block-remove"
             >
