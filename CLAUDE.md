@@ -126,7 +126,7 @@ No React Query/SWR — data fetching is done via hooks that hold their own `useS
   radius-lg) + `TextButton` (inline primary text action), `FormField` + `FIELD_CONTROL_CLASS`,
   `SidePanel`/`SidePanelFooter`. `ledger-tokens.css` gained `--overlay-scrim` and
   `type-h1`/`type-h2`/`type-h3`/`type-label-sm-strong`, all PENDING design-token-sync approval.
-- `FormsTable.tsx` still builds its own table manually with `@tanstack/react-table` (raw
+- (`FormsTable.tsx` was removed in KAN-228; the forms list is now `FormsListCard.tsx`.) It used to build its own table manually with `@tanstack/react-table` (raw
   `Table`/`TableHeader`/... primitives, `useReactTable`, `ColumnDef[]`). There is no shared generic
   `<DataTable>` wrapper in this repo yet.
 - Dashboard v3 + Usuarias v3 ("usuarias visibles", Figma `fAVj1toZn8nIMNc2GBblKY` page `304:9`,
