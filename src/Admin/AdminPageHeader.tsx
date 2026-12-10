@@ -7,6 +7,9 @@ interface AdminPageHeaderProps {
   actions?: ReactNode;
   // Pages own an h1; "h2" is for a header rendered inside a page that already has one.
   headingLevel?: "h1" | "h2";
+  // Makes the title a programmatic focus target (a side panel returns focus here when the
+  // control that opened it is gone).
+  titleId?: string;
 }
 
 // Shared page header of the v2 admin (Figma 1213:14): Poppins SemiBold 24 title, optional
@@ -16,6 +19,7 @@ export function AdminPageHeader({
   subtitle,
   actions,
   headingLevel: Heading = "h1",
+  titleId,
 }: AdminPageHeaderProps) {
   return (
     <header
@@ -23,7 +27,11 @@ export function AdminPageHeader({
       data-testid="admin-page-header"
     >
       <div className="flex min-w-0 flex-col gap-1">
-        <Heading className="font-[Poppins] text-2xl leading-8 font-semibold text-brand-dark">
+        <Heading
+          id={titleId}
+          tabIndex={titleId ? -1 : undefined}
+          className="font-[Poppins] text-2xl leading-8 font-semibold text-brand-dark focus:outline-none"
+        >
           {title}
         </Heading>
         {subtitle && (

@@ -36,10 +36,13 @@ function Frame({
 export function BlockLoading(props: BlockPlaceholderProps) {
   return (
     <Frame {...props}>
-      <LedgerSkeleton
-        rows={3}
-        testId={`${props.prefix}-${props.blockKey}-loading`}
-      />
+      <div role="status">
+        <span className="sr-only">Cargando «{props.title}»…</span>
+        <LedgerSkeleton
+          rows={3}
+          testId={`${props.prefix}-${props.blockKey}-loading`}
+        />
+      </div>
     </Frame>
   );
 }

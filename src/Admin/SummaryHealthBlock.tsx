@@ -7,7 +7,12 @@ import {
 import { KpiInformative } from "@/Admin/ledger/KpiInformative";
 import { MissingValue } from "@/Admin/ledger/MissingValue";
 import { SummarySection } from "@/Admin/SummaryLayout";
-import { activationShare, retentionShare } from "@/Admin/summaryMetrics";
+import {
+  MRR_DEFINITION,
+  activationShare,
+  describeActiveSubscribers,
+  retentionShare,
+} from "@/Admin/summaryMetrics";
 import type { CohortShare } from "@/Admin/summaryMetrics";
 
 function shareValue(share: CohortShare | null) {
@@ -88,10 +93,10 @@ export function SummaryHealthBlock({ stats }: { stats: DashboardStatsDto }) {
         <KpiInformative
           testId="kpi-mrr"
           label="MRR"
-          definition="Ingreso mensual recurrente: suma del precio de las suscripciones activas, sin contar pruebas dadas por el equipo. Es una foto de hoy, no depende del rango."
+          definition={MRR_DEFINITION}
           value={formatCurrency(stats.subscriptions.mrrInCents)}
           variationUnavailable
-          note={`${formatCount(activeSubscriptions)} ${activeSubscriptions === 1 ? "suscriptora activa" : "suscriptoras activas"}`}
+          note={describeActiveSubscribers(activeSubscriptions)}
         />
       </div>
     </SummarySection>

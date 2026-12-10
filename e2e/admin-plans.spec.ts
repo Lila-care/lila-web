@@ -250,7 +250,7 @@ test.describe("Admin Plans — Planes", () => {
 
     await page.goto(`${BASE_URL}/admin/plans`);
     await expect(
-      page.getByRole("heading", { name: "Gestión de Planes" }),
+      page.getByRole("heading", { name: "Planes y pagos" }),
     ).toBeVisible();
     const empty = page.getByTestId("plans-empty");
     await expect(empty).toBeVisible();
@@ -841,7 +841,7 @@ test.describe("Admin Plans — payloads, foco y errores del BE", () => {
 
     await expect(page.getByTestId("plan-row-plan-1")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "Gestión de Planes" }),
+      page.getByRole("heading", { name: "Planes y pagos" }),
     ).toBeFocused();
   });
 
