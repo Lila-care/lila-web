@@ -104,7 +104,7 @@ export function UserDetailPage({ userId }: { userId: string }) {
       className="flex min-w-0 flex-col gap-6 outline-none"
       data-testid="user-panel"
     >
-      <div className="flex flex-col gap-1">
+      <div className="-mt-1 flex flex-col gap-1">
         <UserDetailBreadcrumb crumbs={crumbs} />
         <AdminPageHeader
           title={user ? (user.email ?? user.preferredName ?? "Sin email") : "Ficha de usuaria"}

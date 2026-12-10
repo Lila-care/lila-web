@@ -5,8 +5,8 @@ import { EMAIL_TYPO_HINT, looksLikeEmailTypo } from "@/Admin/usersFormat";
 // The ficha's alert ("Por qué está en «Requieren atención»"). The BE sends ONE
 // `attentionReason` (its own precedence), but the ficha has the data to see several reasons at
 // once, so it derives them and shows the highest by the product's order (KAN-224 AC-4):
-// Pago vencido > Onboarding detenido > Correo sin confirmar > Premium inactiva. The two
-// reasons the product order does not name go after those four.
+// Pago vencido > Onboarding detenido > Correo sin confirmar > Premium inactiva. The
+// reasons the product order does not name (pago abandonado, 24 h, En riesgo = Figma 04) go last.
 
 export type DetailAlertKind =
   | "past_due"
@@ -14,7 +14,8 @@ export type DetailAlertKind =
   | "unconfirmed_email"
   | "premium_inactive"
   | "checkout_abandoned"
-  | "inactive_24h";
+  | "inactive_24h"
+  | "at_risk";
 
 export const ALERT_PRIORITY: DetailAlertKind[] = [
   "past_due",
@@ -23,6 +24,7 @@ export const ALERT_PRIORITY: DetailAlertKind[] = [
   "premium_inactive",
   "checkout_abandoned",
   "inactive_24h",
+  "at_risk",
 ];
 
 export type DetailAlertTone = "danger" | "warning" | "info" | "muted";
@@ -46,6 +48,8 @@ const ONBOARDING_STALLED_AFTER_MS = 24 * HOUR_MS;
 // Same cut as the "Inactiva" state of the lists: more than 30 days without activity.
 const PREMIUM_INACTIVE_AFTER_DAYS = 30;
 const RECENT_ACTIVITY_DAYS = 7;
+// "En riesgo" in the lists: 7 to 30 days without activity.
+const AT_RISK_FROM_DAYS = 7;
 
 const TONES: Record<DetailAlertKind, DetailAlertTone> = {
   past_due: "danger",
@@ -54,6 +58,7 @@ const TONES: Record<DetailAlertKind, DetailAlertTone> = {
   premium_inactive: "muted",
   checkout_abandoned: "warning",
   inactive_24h: "muted",
+  at_risk: "warning",
 };
 
 function olderThan(iso: string | null | undefined, ms: number, now: number): boolean {
@@ -92,6 +97,18 @@ export function detectAlertKinds(
     (!user.lastActivityAt ||
       daysSince(user.lastActivityAt, now) > PREMIUM_INACTIVE_AFTER_DAYS);
   if (paysButIdle) kinds.add("premium_inactive");
+
+  const finishedOnboarding =
+    user.stage === "onboarding_completed" || user.stage === "subscribed";
+  const idleDays = user.lastActivityAt ? daysSince(user.lastActivityAt, now) : null;
+  if (
+    finishedOnboarding &&
+    idleDays !== null &&
+    idleDays >= AT_RISK_FROM_DAYS &&
+    idleDays <= PREMIUM_INACTIVE_AFTER_DAYS
+  ) {
+    kinds.add("at_risk");
+  }
 
   if (reason === "checkout_abandoned") kinds.add("checkout_abandoned");
   if (reason === "inactive_24h") kinds.add("inactive_24h");
@@ -143,6 +160,11 @@ function checkoutBody(user: DashboardUserDetailDto): string {
   return `Abrió el pago pero no lo completó (${count}).`;
 }
 
+function atRiskBody(user: DashboardUserDetailDto, now: number): string {
+  const days = user.lastActivityAt ? daysSince(user.lastActivityAt, now) : 0;
+  return `Completó el onboarding pero lleva ${days} días sin actividad registrada.`;
+}
+
 function stalledAction(user: DashboardUserDetailDto): string {
   const question = user.onboarding?.currentQuestionIndex;
   return question
@@ -174,6 +196,8 @@ function buildAlert(
       return { ...base, body: premiumInactiveBody(user, now), actionLabel: "Enviar mensaje de reactivación" };
     case "checkout_abandoned":
       return { ...base, body: checkoutBody(user), actionLabel: "Enviar recordatorio para completar el pago" };
+    case "at_risk":
+      return { ...base, body: atRiskBody(user, now), actionLabel: "Enviar mensaje de bienvenida" };
     case "inactive_24h":
       return {
         ...base,

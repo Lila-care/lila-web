@@ -16,12 +16,10 @@ function reached(user: DashboardUserDetailDto, key: TimelineMilestoneKey): boole
 }
 
 // "Activada" is not a BE milestone. Provisional rule (explained by the ⓘ): finished the
-// onboarding and did something in the app (a cycle record or a conversation).
+// onboarding and made a first cycle record (a conversation alone is not enough: Figma 04 shows
+// a user with chats and no cycle record as not activated).
 function isActivated(user: DashboardUserDetailDto): boolean {
-  return (
-    reached(user, "onboarding_completed") &&
-    (reached(user, "first_cycle_report") || reached(user, "first_conversation"))
-  );
+  return reached(user, "onboarding_completed") && reached(user, "first_cycle_report");
 }
 
 function stoppedStepKey(stoppedAt: TimelineMilestoneKey | null): string | null {
@@ -86,7 +84,7 @@ export function UserDetailActivation({ user }: { user: DashboardUserDetailDto })
       className="@container"
       aside={
         <DefinitionTip label="¿Qué es Activada?" testId="activation-definition" placement="end">
-          Activada es una definición provisional: completó el onboarding y tiene al menos un registro de ciclo o una conversación con Lila. El backend aún no calcula la regla del equipo.
+          Activada es una definición provisional: completó el onboarding y tiene al menos un registro de ciclo. El backend aún no calcula la regla del equipo.
         </DefinitionTip>
       }
     >

@@ -216,6 +216,14 @@ const REASONS = [
     badge: "active",
   },
   {
+    name: "En riesgo: terminó el onboarding y lleva 9 días sin actividad (Figma 04)",
+    detail: buildDetail({ subscriptionStatus: "none", stage: "onboarding_completed", lastActivityAt: daysAgo(9), email: "rosa.herrera@example.com", summary: { conversations: 3, cycleReports: 0, plan: null, subscriptionStatus: "none", lastPayment: NO_PAYMENT }, conversations: 3, cycleReports: 0 }),
+    kind: "at_risk",
+    body: ["Completó el onboarding pero lleva 9 días sin actividad registrada."],
+    action: "Enviar mensaje de bienvenida",
+    badge: "at_risk",
+  },
+  {
     name: "sin actividad en 24 h",
     detail: buildDetail({ subscriptionStatus: "none", stage: "no_onboarding", attentionReason: "inactive_24h", lastActivityAt: null, timeline: [{ key: "registered", reachedAt: daysAgo(2) }], summary: { conversations: 0, cycleReports: 0, plan: null, subscriptionStatus: "none", lastPayment: NO_PAYMENT }, conversations: 0, cycleReports: 0 }),
     kind: "inactive_24h",
@@ -347,6 +355,12 @@ test.describe("Ficha — contenido real y «No disponible aún»", () => {
     await expect(page.getByTestId("usage-extra")).toContainText("7 de 18");
     await expect(page.getByTestId("timeline-onboarding_started")).toContainText("Empezó el onboarding");
     await expect(page.getByTestId("timeline-onboarding_question_reached")).toHaveCount(0);
+  });
+
+  test("«Activada» exige un primer registro de ciclo: con sólo conversaciones sigue pendiente", async ({ page }) => {
+    await openFicha(page, buildDetail({ lastActivityAt: daysAgo(1), timeline: [["registered", daysAgo(9)], ["confirmed", daysAgo(9)], ["onboarding_completed", daysAgo(9)], ["first_conversation", daysAgo(5)]].map(([key, reachedAt]) => ({ key, reachedAt })) }));
+    await expect(page.getByTestId("activation-step-first_cycle_report")).toHaveAttribute("data-state", "pending");
+    await expect(page.getByTestId("activation-step-activated")).toHaveAttribute("data-state", "pending");
   });
 
   test("usuaria completa: los cinco pasos listos", async ({ page }) => {

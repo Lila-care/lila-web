@@ -82,7 +82,14 @@ export function UserDetailAlert({ alert }: { alert: DetailAlert }) {
           </p>
         </div>
       </div>
-      <div className="flex shrink-0 flex-col items-start gap-1 sm:items-center">
+      <div className="flex shrink-0 flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-3">
+        <span
+          id="user-alert-action-note"
+          className="type-caption text-text-secondary sm:order-first"
+          data-testid="user-alert-action-note"
+        >
+          No disponible aún
+        </span>
         <LedgerButton
           disabled
           aria-describedby="user-alert-action-note"
@@ -91,13 +98,6 @@ export function UserDetailAlert({ alert }: { alert: DetailAlert }) {
         >
           {alert.actionLabel}
         </LedgerButton>
-        <span
-          id="user-alert-action-note"
-          className="type-caption text-text-secondary"
-          data-testid="user-alert-action-note"
-        >
-          No disponible aún
-        </span>
       </div>
     </section>
   );

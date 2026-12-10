@@ -16,9 +16,11 @@ interface UsageStatProps {
   value: ReactNode;
   lines: ReactNode[];
   testId: string;
+  // The frame paints the situation's own figure in the danger color.
+  emphasis?: boolean;
 }
 
-function UsageStat({ id, label, definition, value, lines, testId }: UsageStatProps) {
+function UsageStat({ id, label, definition, value, lines, testId, emphasis }: UsageStatProps) {
   return (
     <div className="flex min-w-0 flex-col gap-1.5" data-testid={testId}>
       <div className="relative flex items-center gap-1">
@@ -27,7 +29,7 @@ function UsageStat({ id, label, definition, value, lines, testId }: UsageStatPro
           {definition}
         </DefinitionTip>
       </div>
-      <span className="type-kpi-value break-words text-brand-dark" data-testid={`${id}-value`}>
+      <span className={`type-kpi-value break-words ${emphasis ? "text-status-danger-text" : "text-brand-dark"}`} data-testid={`${id}-value`}>
         {value}
       </span>
       {lines.map((line, index) => (
@@ -47,11 +49,13 @@ function firstLine(iso: string | null, count: number, never: string): string {
   return count > 0 && iso ? `Primero: ${formatShortDate(iso)}` : never;
 }
 
+// A dash keeps the line to one row; the full words stay for assistive tech and the tooltip.
 function unavailableAverage(): ReactNode {
   return (
-    <>
-      Promedio activas: <MissingValue label={UNAVAILABLE} />
-    </>
+    <span title={UNAVAILABLE}>
+      Promedio activas: <span aria-hidden="true">—</span>
+      <span className="sr-only">{UNAVAILABLE}</span>
+    </span>
   );
 }
 
@@ -76,6 +80,7 @@ function fourthStat(user: DashboardUserDetailDto, kind: DetailAlertKind | null):
       const { onboarding } = user;
       return {
         ...base,
+        emphasis: !!onboarding,
         label: "Onboarding",
         definition: "Hasta qué pregunta del formulario de onboarding llegó y cuándo respondió por última vez.",
         value: onboarding ? `${onboarding.currentQuestionIndex} de ${onboarding.totalQuestions}` : <MissingValue />,
@@ -149,8 +154,8 @@ export function UserDetailUsage({ user, alertKind }: UserDetailUsageProps) {
         <UsageStat
           id="usage-conversations"
           testId="summary-conversations"
-          label="Conversaciones con Lila"
-          definition="Cantidad total de conversaciones con Lila. No incluye el contenido de los mensajes."
+          label="Conversaciones"
+          definition="Cantidad total de conversaciones con Lila (no de mensajes). No incluye el contenido de los mensajes."
           value={formatCount(summary.conversations)}
           lines={[firstLine(reachedAt(user, "first_conversation"), summary.conversations, "Nunca ha conversado").replace("Primero", "Primera")]}
         />
