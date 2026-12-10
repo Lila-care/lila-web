@@ -8,6 +8,9 @@ export const ADMIN_ROLE = "admin";
 export const MEDICAL_REVIEWER_ROLE = "medical_reviewer";
 
 export const ADMIN_HOME_PATH = "/admin/dashboard";
+// "Ver todas →" of Requieren atención. Nested under the dashboard path so "Resumen" stays the
+// active menu item (the layout matches by prefix).
+export const ADMIN_ATTENTION_PATH = "/admin/dashboard/attention";
 export const CONTENT_HOME_PATH = "/admin/content";
 
 interface IdTokenGroupsClaim {
@@ -58,4 +61,13 @@ export function canSeeAdminSection(
 ): boolean {
   if (!isMedicalReviewerOnly(roles)) return true;
   return sectionPath === CONTENT_HOME_PATH;
+}
+
+// Readable role for the sidebar user chip. Only roles this module already knows; admin wins
+// when the user holds both. Null when the session carries none of them (the chip then omits
+// the line instead of inventing a role).
+export function adminRoleLabel(roles: readonly string[]): string | null {
+  if (hasAdminRole(roles)) return "Administradora";
+  if (hasMedicalReviewerRole(roles)) return "Revisora médica";
+  return null;
 }

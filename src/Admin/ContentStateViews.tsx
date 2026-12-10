@@ -11,7 +11,7 @@ export function ContentLoading({
 }) {
   return (
     <div
-      className="flex items-center gap-2 py-12 text-gray-500"
+      className="type-body-md flex items-center gap-2 py-12 text-text-muted"
       data-testid={testId}
       role="status"
     >
@@ -32,12 +32,12 @@ export function ContentError({
 }) {
   return (
     <div
-      className="flex flex-col items-start gap-3 rounded-[12px] border border-red-200 bg-red-50 p-4 text-red-800"
+      className="flex flex-col items-start gap-3 rounded-[12px] border border-status-danger-dot bg-status-danger-bg p-4 text-text-primary"
       data-testid={testId}
       role="alert"
     >
       <p className="flex items-start gap-2 text-sm">
-        <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-status-danger-text" aria-hidden="true" />
         <span>{message}</span>
       </p>
       {onRetry && (
@@ -60,8 +60,8 @@ export function ContentEmpty({
 }) {
   return (
     <div className="py-16 text-center" data-testid={testId}>
-      <p className="mb-1 text-gray-600">{title}</p>
-      {children && <div className="text-sm text-gray-400">{children}</div>}
+      <p className="mb-1 text-text-secondary">{title}</p>
+      {children && <div className="text-sm text-text-muted">{children}</div>}
     </div>
   );
 }
@@ -76,12 +76,12 @@ export function MutationErrorAlert({
 }) {
   return (
     <div
-      className="flex flex-col gap-3 rounded-[10px] border border-red-200 bg-red-50 p-3 text-sm text-red-800 sm:flex-row sm:items-center sm:justify-between"
+      className="flex flex-col gap-3 rounded-[10px] border border-status-danger-dot bg-status-danger-bg p-3 text-sm text-text-primary sm:flex-row sm:items-center sm:justify-between"
       data-testid="content-mutation-error"
       role="alert"
     >
       <p className="flex items-start gap-2">
-        <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        <AlertCircle className="mt-0.5 size-4 shrink-0 text-status-danger-text" aria-hidden="true" />
         <span>{message}</span>
       </p>
       {action}

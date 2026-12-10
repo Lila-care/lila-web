@@ -34,3 +34,18 @@ export const USERS_LIST_COLUMNS =
 // Funnel (Figma 886:2157): label | count 48 | % of previous step 44 | bar 100 | chevron 12.
 export const FUNNEL_COLUMNS =
   "grid-cols-[minmax(0,1fr)_3rem_2.75rem_6.25rem_0.75rem]";
+
+// Users table (Figma 1212:3, Tabla/Encabezado + Tabla/Fila usuaria): Usuaria 300 | Estado 150 |
+// Onboarding 150 | Adherencia 140 | Última actividad 140 | Contacto 136 | chevron 16. The Figma
+// widths are fixed (no gap: the widths already include it); the table keeps `USERS_TABLE_MIN_WIDTH` and scrolls inside its own
+// container below it instead of squeezing the cells.
+export const USERS_TABLE_COLUMNS =
+  "grid-cols-[300px_150px_150px_140px_140px_136px_16px]";
+export const USERS_TABLE_MIN_WIDTH = "min-w-[1064px]";
+
+// Fila/Usuaria (Figma 1212:3): the summary row with a plan column in place of Contacto:
+// Usuaria | Estado | Plan | Onboarding | Adherencia | Última actividad | Contacto | chevron
+// (fixed widths read from the frame, no gap: they already include it).
+export const USER_SUMMARY_COLUMNS =
+  "grid-cols-[274px_158px_106px_126px_126px_116px_110px_16px]";
+export const USER_SUMMARY_MIN_WIDTH = "min-w-[1064px]";

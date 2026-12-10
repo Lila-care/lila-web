@@ -39,7 +39,7 @@ export function SelectFilter({
       <SelectTrigger
         aria-label={label}
         className={cn(
-          "type-body-md w-full rounded-sm px-3 text-text-primary shadow-none sm:w-auto sm:min-w-44",
+          "type-body-md w-full rounded-sm px-3 text-text-primary shadow-none focus-visible:ring-2 focus-visible:ring-teal-700 sm:w-auto sm:min-w-44",
           applied
             ? "border-brand-primary bg-surface-brand-light"
             : "border-border-strong bg-surface-default",

@@ -107,7 +107,7 @@ const EMPTY_STATS = buildStats(30, {
 });
 
 test.describe("Admin Dashboard — stats (Ledger v2)", () => {
-  test("happy path — ledger de Actividad con totales, detalle y sparklines", async ({
+  test("happy path — Salud de Lila con totales y notas del dashboard", async ({
     page,
   }) => {
     await seedAuthToken(page);
@@ -118,42 +118,21 @@ test.describe("Admin Dashboard — stats (Ledger v2)", () => {
 
     await page.goto(`${BASE_URL}/admin/dashboard`);
 
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("12");
-    await expect(page.getByTestId("kpi-row-active-users-total")).toHaveText(
-      "40",
-    );
-    await expect(page.getByTestId("kpi-row-retention-total")).toHaveText(
-      /50\s%/,
-    );
-    await expect(page.getByTestId("kpi-row-conversations-total")).toHaveText(
-      "30",
-    );
-    await expect(page.getByTestId("kpi-row-cycle-reports-total")).toHaveText(
-      "18",
-    );
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("12");
+    await expect(page.getByTestId("kpi-active-users-value")).toHaveText("40");
+    await expect(page.getByTestId("kpi-retention-value")).toHaveText(/50\s%/);
 
-    // Detalle calculado de byDay (pico) y de retention (returned / newUsersInRange).
-    await expect(page.getByTestId("kpi-row-new-users")).toContainText(
-      "Pico: 5 el 2 ago",
-    );
-    await expect(page.getByTestId("kpi-row-retention")).toContainText(
+    // Nota calculada de retention (returned / newUsersInRange).
+    await expect(page.getByTestId("kpi-retention")).toContainText(
       "6 de 12 nuevas volvieron",
     );
-    await expect(page.getByTestId("kpi-row-active-users")).toContainText(
+    await expect(page.getByTestId("kpi-active-users")).toContainText(
       "Escribieron o registraron ciclo",
     );
 
-    // Sparkline solo en las 3 series con byDay; activas/retención muestran "—".
-    await expect(
-      page.getByTestId("activity-section").getByTestId("sparkline"),
-    ).toHaveCount(3);
-    await expect(
-      page.getByTestId("kpi-row-active-users").getByTestId("missing-value"),
-    ).toBeVisible();
-
     // Sin flechas de comparación: el BE no trae periodo anterior.
-    await expect(page.getByTestId("activity-section")).not.toContainText("▲");
-    await expect(page.getByTestId("activity-section")).not.toContainText("▼");
+    await expect(page.getByTestId("summary-health")).not.toContainText("▲");
+    await expect(page.getByTestId("summary-health")).not.toContainText("▼");
   });
 
   test("estado vacío — sin actividad en absoluto", async ({ page }) => {
@@ -165,16 +144,16 @@ test.describe("Admin Dashboard — stats (Ledger v2)", () => {
 
     await page.goto(`${BASE_URL}/admin/dashboard`);
 
-    await expect(page.getByTestId("activity-empty")).toBeVisible();
-    await expect(page.getByTestId("kpi-row-new-users")).toContainText(
-      "Sin actividad en el periodo",
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("0");
+    await expect(page.getByTestId("kpi-retention")).toContainText(
+      "Sin nuevas usuarias en el periodo",
     );
     // Retención sin cohorte = valor ausente ("—"), nunca un "0 %" engañoso.
     await expect(
-      page.getByTestId("kpi-row-retention-total").getByTestId("missing-value"),
+      page.getByTestId("kpi-retention-value").getByTestId("missing-value"),
     ).toBeVisible();
-    await expect(page.getByTestId("revenue-section")).toContainText(
-      "Todavía no hay suscripciones.",
+    await expect(page.getByTestId("summary-revenue")).toContainText(
+      "Sin suscripciones por plan",
     );
     await expect(page.getByTestId("breakdown-tier-empty")).toBeVisible();
     await expect(page.getByTestId("recent-users-empty")).toBeVisible();
@@ -209,10 +188,10 @@ test.describe("Admin Dashboard — stats (Ledger v2)", () => {
 
     await page.goto(`${BASE_URL}/admin/dashboard`);
 
-    await expect(page.getByTestId("activity-empty")).toBeVisible();
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("0");
     // Ingresos y tier son conteos globales — no se esconden porque el rango no tuvo actividad.
-    await expect(page.getByTestId("revenue-section")).toContainText(
-      "84 suscriptoras",
+    await expect(page.getByTestId("kpi-mrr")).toContainText(
+      "70 suscriptoras activas",
     );
     await expect(page.getByTestId("breakdown-tier-bienestar")).toContainText(
       "61",
@@ -249,7 +228,7 @@ test.describe("Admin Dashboard — stats (Ledger v2)", () => {
       .click();
 
     await expect(page.getByTestId("dashboard-error")).toHaveCount(0);
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("12");
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("12");
     await expect(page.getByTestId("nav-active-mark")).toHaveClass(
       /bg-teal-500/,
     );
@@ -277,7 +256,7 @@ test.describe("Admin Dashboard — stats (Ledger v2)", () => {
     await mockRecentUsersEmpty(page);
 
     await page.goto(`${BASE_URL}/admin/dashboard`);
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("30");
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("30");
 
     await page.getByTestId("range-selector").click();
     await page.getByRole("option", { name: "7 días" }).click();
@@ -289,11 +268,11 @@ test.describe("Admin Dashboard — stats (Ledger v2)", () => {
       "opacity",
       "1",
     );
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("30");
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("30");
 
     releaseRefetch();
 
-    await expect(page.getByTestId("kpi-row-new-users-total")).toHaveText("7");
+    await expect(page.getByTestId("kpi-new-users-value")).toHaveText("7");
     await expect(page.getByTestId("range-selector-loading")).toHaveCount(0);
     await expect(page.getByTestId("dashboard-live-region")).toHaveText(
       "Mostrando datos de los últimos 7 días.",
@@ -354,13 +333,13 @@ test.describe("Admin layout — sidebar / rail / tab bar", () => {
       "page",
     );
 
-    await page.getByRole("link", { name: "Reportes" }).click();
+    await page.getByRole("link", { name: "Registros de ciclo" }).click();
     await expect(page.getByTestId("reports-page")).toBeVisible();
 
     await page.getByRole("link", { name: "Formularios" }).click();
     await expect(page.getByTestId("forms-page")).toBeVisible();
 
-    await page.getByRole("link", { name: "Dashboard" }).click();
+    await page.getByRole("link", { name: "Resumen" }).click();
     await expect(page.getByTestId("dashboard-page")).toBeVisible();
     await expect(page.getByTestId("logout-button")).toBeVisible();
 
@@ -379,12 +358,14 @@ test.describe("Admin layout — sidebar / rail / tab bar", () => {
       expect(admin.y).toBeLessThan(lila.y + lila.height);
     }
 
-    // Íconos del nav en teal-500 tanto activos como inactivos.
-    for (const id of ["dashboard", "users"]) {
-      await expect(
-        page.getByTestId(`nav-item-${id}`).locator("svg"),
-      ).toHaveCSS("color", "rgb(19, 196, 163)");
-    }
+    // Sidebar v2 (KAN-221, Figma 1213:15): icono de marca en el ítem activo y text-secondary
+    // en el inactivo (el rail y la tab bar siguen con teal-500).
+    await expect(
+      page.getByTestId("nav-item-dashboard").locator("svg"),
+    ).toHaveCSS("color", "rgb(126, 53, 101)");
+    await expect(
+      page.getByTestId("nav-item-users").locator("svg"),
+    ).toHaveCSS("color", "rgb(90, 78, 99)");
 
     // RangeSelector con radio 8px (radius-sm de Figma).
     await expect(page.getByTestId("range-selector")).toHaveCSS(
@@ -393,7 +374,7 @@ test.describe("Admin layout — sidebar / rail / tab bar", () => {
     );
   });
 
-  test("rail 768 — 80px, ícono con label debajo, alto completo y Actividad apilada", async ({
+  test("rail 768 — 80px, ícono con label debajo, alto completo y Salud de Lila apilada", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
@@ -424,12 +405,9 @@ test.describe("Admin layout — sidebar / rail / tab bar", () => {
     expect(pageHeight).toBeGreaterThan(1024);
     expect(box?.height).toBeGreaterThanOrEqual(pageHeight - 1);
 
-    // Actividad apilada: sin header de columnas, detalle completo debajo del label.
-    await expect(
-      page.getByTestId("activity-section").getByText("Indicador"),
-    ).toBeHidden();
-    const row = page.getByTestId("kpi-row-active-users");
-    const rowLabel = await row.getByText("Usuarias activas").boundingBox();
+    // Salud de Lila apilada: nota completa debajo de la etiqueta del indicador.
+    const row = page.getByTestId("kpi-active-users");
+    const rowLabel = await row.getByText(/^Activas/).boundingBox();
     const detail = row.getByText("Escribieron o registraron ciclo");
     await expect(detail).toBeVisible();
     const detailBox = await detail.boundingBox();
@@ -455,7 +433,7 @@ test.describe("Admin layout — sidebar / rail / tab bar", () => {
     await expect(page.getByTestId("logout-button-mobile")).toHaveText(
       "Cerrar sesión",
     );
-    const header = await page.getByRole("heading", { name: "Dashboard" }).boundingBox();
+    const header = await page.getByRole("heading", { name: "Resumen", level: 1 }).boundingBox();
     expect(header?.y).toBeLessThan(80);
 
     // La tab bar no tapa el final del contenido.

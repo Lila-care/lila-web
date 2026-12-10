@@ -132,36 +132,24 @@ test.describe("Admin Dashboard — ingresos, tier y usuarias recientes (Ledger v
 
     await page.goto(`${BASE_URL}/admin/dashboard`);
 
-    await expect(page.getByTestId("mrr-value")).toHaveText(/\$\s42\.000/);
-    await expect(page.getByTestId("mrr-block")).toContainText("84 suscriptoras");
-
-    const active = page.getByTestId("breakdown-status-active");
-    await expect(active).toContainText("Activas");
-    await expect(active).toContainText("70");
-    await expect(active).toContainText(/83\s%/);
-    // Los estados se distinguen por forma del marcador, no por color.
-    await expect(active.getByTestId("status-marker-filled")).toBeVisible();
-    await expect(
-      page
-        .getByTestId("breakdown-status-past_due")
-        .getByTestId("status-marker-half"),
-    ).toBeVisible();
-    await expect(
-      page
-        .getByTestId("breakdown-status-canceled")
-        .getByTestId("status-marker-ring"),
-    ).toBeVisible();
-
-    await expect(page.getByTestId("breakdown-plan-plan-monthly")).toContainText(
-      "Mensual",
+    await expect(page.getByTestId("kpi-mrr-value")).toHaveText(/\$\s42\.000/);
+    await expect(page.getByTestId("kpi-mrr")).toContainText(
+      "70 suscriptoras activas",
     );
-    await expect(page.getByTestId("breakdown-plan-plan-annual")).toContainText(
-      "Anual",
+
+    await expect(page.getByTestId("kpi-active-subscriptions-value")).toHaveText(
+      "70",
     );
-    // "Por plan" no lleva marcador.
-    await expect(
-      page.getByTestId("breakdown-plan").locator("[data-testid^=status-marker]"),
-    ).toHaveCount(0);
+    await expect(page.getByTestId("kpi-active-subscriptions")).toContainText(
+      "Mensual 60",
+    );
+    await expect(page.getByTestId("kpi-active-subscriptions")).toContainText(
+      "Anual 24",
+    );
+    await expect(page.getByTestId("kpi-past-due")).toContainText("9");
+    await expect(page.getByTestId("kpi-past-due")).toContainText(
+      "Pagos vencidos",
+    );
   });
 
   test("Ingresos — sin suscriptoras muestra mensaje en vez de filas vacías", async ({
@@ -180,10 +168,10 @@ test.describe("Admin Dashboard — ingresos, tier y usuarias recientes (Ledger v
 
     await page.goto(`${BASE_URL}/admin/dashboard`);
 
-    await expect(page.getByTestId("breakdown-status")).toContainText(
-      "Todavía no hay suscripciones",
+    await expect(page.getByTestId("kpi-active-subscriptions")).toContainText(
+      "Sin suscripciones por plan",
     );
-    await expect(page.getByTestId("mrr-value")).toHaveText(/\$\s0/);
+    await expect(page.getByTestId("kpi-mrr-value")).toHaveText(/\$\s0/);
   });
 
   test("Perfiles por tier — conteos + barra, sin porcentaje, con nota de solapamiento", async ({
@@ -298,7 +286,7 @@ test.describe("Admin Dashboard — ingresos, tier y usuarias recientes (Ledger v
     );
   });
 
-  test("viewport 375px — lista apilada sin ordenamiento, KPI rows apiladas, sin overflow", async ({
+  test("viewport 375px — lista apilada sin ordenamiento, KPIs apilados, sin overflow", async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 812 });
@@ -313,7 +301,7 @@ test.describe("Admin Dashboard — ingresos, tier y usuarias recientes (Ledger v
     await expect(page.getByTestId("recent-user-row")).toHaveCount(1);
 
     // Sin header de columnas a 375; línea 2 = "N conv. · N reportes".
-    await expect(page.getByText("Conversaciones", { exact: true })).toBeHidden();
+    await expect(page.getByTestId("recent-users-section").getByText("Conversaciones", { exact: true })).toBeHidden();
     await expect(page.getByTestId("recent-user-row")).toContainText(
       "5 conv. · 3 reportes",
     );
@@ -333,10 +321,10 @@ test.describe("Admin Dashboard — ingresos, tier y usuarias recientes (Ledger v
       expect(countsBox.y).toBeGreaterThan(emailBox.y);
     }
 
-    // KPI row apilada: el detalle queda debajo del label, no en la misma línea.
-    const row = page.getByTestId("kpi-row-new-users");
-    const label = row.getByText("Nuevas usuarias");
-    const detail = row.getByText(/Pico:/);
+    // KPI apilado: la nota queda debajo de la etiqueta, no en la misma línea.
+    const row = page.getByTestId("kpi-new-users");
+    const label = row.getByText("Usuarias nuevas");
+    const detail = row.getByText(/Registradas en los últimos/);
     const labelBox = await label.boundingBox();
     const detailBox = await detail.boundingBox();
     expect(labelBox && detailBox).toBeTruthy();

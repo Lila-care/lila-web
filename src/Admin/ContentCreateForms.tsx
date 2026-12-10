@@ -83,7 +83,7 @@ export function NewArticleForm({ onCreated, onCancel }: CreateFormProps) {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const parsedOrder = parseOptionalOrder(order);
-    if (!title.trim()) return setValidationError("Escribe un título.");
+    if (!title.trim()) return setValidationError("Escribí un título.");
     if (!isValidSlug(effectiveSlug)) return setValidationError(SLUG_HINT);
     if (parsedOrder === null) {
       return setValidationError(
@@ -112,7 +112,7 @@ export function NewArticleForm({ onCreated, onCancel }: CreateFormProps) {
       data-testid="new-article-form"
       noValidate
     >
-      <h2 className="text-lg font-semibold text-gray-900">Nuevo artículo</h2>
+      <h2 className="text-lg font-semibold text-text-primary">Nuevo artículo</h2>
       <div>
         <label htmlFor="new-article-title" className={LABEL}>
           Título
@@ -142,7 +142,7 @@ export function NewArticleForm({ onCreated, onCancel }: CreateFormProps) {
             className={INPUT}
             data-testid="new-article-slug"
           />
-          <p className="mt-1 text-xs text-gray-500">{SLUG_HINT}</p>
+          <p className="mt-1 text-xs text-text-muted">{SLUG_HINT}</p>
         </div>
         <div>
           <label htmlFor="new-article-phase" className={LABEL}>
@@ -159,7 +159,7 @@ export function NewArticleForm({ onCreated, onCancel }: CreateFormProps) {
 
       {validationError && (
         <p
-          className="text-sm text-red-600"
+          className="text-sm text-status-danger-text"
           data-testid="create-validation-error"
         >
           {validationError}
@@ -200,9 +200,9 @@ export function GenerateDraftForm({ onCreated, onCancel }: CreateFormProps) {
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const parsedOrder = parseOptionalOrder(order);
-    if (!title.trim()) return setValidationError("Escribe un título.");
+    if (!title.trim()) return setValidationError("Escribí un título.");
     if (!brief.trim()) {
-      return setValidationError("Describe qué debe cubrir el artículo.");
+      return setValidationError("Describí qué debe cubrir el artículo.");
     }
     if (slug && !isValidSlug(slug)) return setValidationError(SLUG_HINT);
     if (parsedOrder === null) {
@@ -233,11 +233,11 @@ export function GenerateDraftForm({ onCreated, onCancel }: CreateFormProps) {
       noValidate
     >
       <div>
-        <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900">
+        <h2 className="flex items-center gap-2 text-lg font-semibold text-text-primary">
           <Sparkles className="size-5 text-primary" aria-hidden="true" />
           Generar borrador con IA
         </h2>
-        <p className="mt-1 text-sm text-gray-500">
+        <p className="mt-1 text-sm text-text-muted">
           El borrador se escribe solo con fuentes de la base de conocimiento y
           siempre pasa por revisión médica antes de publicarse.
         </p>
@@ -299,7 +299,7 @@ export function GenerateDraftForm({ onCreated, onCancel }: CreateFormProps) {
 
       {generating && (
         <p
-          className="flex items-center gap-2 rounded-[10px] bg-violet-50 p-3 text-sm text-violet-800"
+          className="flex items-center gap-2 rounded-[10px] bg-surface-brand-light p-3 text-sm text-status-onboarding-text"
           data-testid="draft-generating"
           role="status"
         >
@@ -310,7 +310,7 @@ export function GenerateDraftForm({ onCreated, onCancel }: CreateFormProps) {
       )}
       {validationError && (
         <p
-          className="text-sm text-red-600"
+          className="text-sm text-status-danger-text"
           data-testid="create-validation-error"
         >
           {validationError}

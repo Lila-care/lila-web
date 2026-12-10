@@ -1,5 +1,6 @@
 import { FormStatus } from "@/api/forms";
-import { cn } from "@/lib/utils";
+import { StatusDot } from "@/Admin/ledger/StatusDot";
+import type { StatusVariant } from "@/Admin/ledger/statusVariants";
 
 const STATUS_LABEL: Record<FormStatus, string> = {
   draft: "Borrador",
@@ -7,10 +8,11 @@ const STATUS_LABEL: Record<FormStatus, string> = {
   archived: "Archivado",
 };
 
-const STATUS_CLASSES: Record<FormStatus, string> = {
-  draft: "bg-gray-100 text-gray-700",
-  live: "bg-green-100 text-green-700",
-  archived: "bg-amber-100 text-amber-700",
+// Reuses the dot colors of the ledger: published = green, draft = muted, archived = amber.
+const STATUS_DOT_VARIANT: Record<FormStatus, StatusVariant> = {
+  draft: "inactive",
+  live: "active",
+  archived: "at_risk",
 };
 
 export function FormStatusBadge({ status }: { status: FormStatus }) {
@@ -18,11 +20,9 @@ export function FormStatusBadge({ status }: { status: FormStatus }) {
     <span
       data-testid="form-status-badge"
       data-status={status}
-      className={cn(
-        "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium",
-        STATUS_CLASSES[status],
-      )}
+      className="type-body-sm inline-flex items-center gap-1.5 text-text-secondary"
     >
+      <StatusDot variant={STATUS_DOT_VARIANT[status]} />
       {STATUS_LABEL[status]}
     </span>
   );

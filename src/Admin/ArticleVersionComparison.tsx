@@ -68,7 +68,7 @@ export function ArticleVersionComparison({
       <div
         role="radiogroup"
         aria-label="Versión a mostrar"
-        className="inline-flex flex-wrap gap-1 rounded-[10px] bg-gray-100 p-1"
+        className="inline-flex flex-wrap gap-1 rounded-[10px] bg-surface-muted p-1"
       >
         {options.map((option) => (
           <button
@@ -80,8 +80,8 @@ export function ArticleVersionComparison({
             className={cn(
               "inline-flex rounded-[8px] px-3 py-1.5 text-sm",
               view === option.id
-                ? "bg-white font-semibold text-gray-900 shadow-sm"
-                : "text-gray-600 hover:text-gray-900",
+                ? "bg-surface-default font-semibold text-text-primary shadow-sm"
+                : "text-text-secondary hover:text-text-primary",
               option.className,
             )}
             data-testid={`comparison-${option.id}`}
@@ -91,8 +91,8 @@ export function ArticleVersionComparison({
         ))}
       </div>
       {view !== "published" && changed.size > 0 && (
-        <p className="text-xs text-gray-500">
-          <span className="mr-1 inline-block size-2.5 rounded-sm bg-amber-200 align-middle" />
+        <p className="text-xs text-text-muted">
+          <span className="mr-1 inline-block size-2.5 rounded-sm bg-status-warning-dot align-middle" />
           Resaltado: nuevo o modificado respecto a la versión publicada.
         </p>
       )}

@@ -1,38 +1,34 @@
 import { useEffect, useRef, useState } from "react";
+import type { DashboardStatsDto } from "@/api/dashboard";
 import AdminLayout from "@/Admin/AdminLayout";
 import { useDashboardStats } from "@/Admin/useDashboardStats";
 import { RangeSelector } from "@/Admin/RangeSelector";
-import RevenueSection from "@/Admin/RevenueSection";
-import ActivitySection from "@/Admin/ActivitySection";
+import { AdminPageHeader } from "@/Admin/AdminPageHeader";
+import {
+  SummaryBlockError,
+  SummaryBlockLoading,
+  SummaryBlocksLayout,
+  type SummaryBlockKey,
+} from "@/Admin/SummaryBlocks";
+import { SummaryHealthBlock } from "@/Admin/SummaryHealthBlock";
+import { SummaryWeeklyActiveCard } from "@/Admin/SummaryWeeklyActiveCard";
+import { SummaryAttentionCard } from "@/Admin/SummaryAttentionCard";
+import { SummaryFunnelCard } from "@/Admin/SummaryFunnelCard";
+import { SummarySourcesCard } from "@/Admin/SummarySourcesCard";
+import { SummaryRevenueBlock } from "@/Admin/SummaryRevenueBlock";
 import TierSection from "@/Admin/TierSection";
 import RecentUsersSection from "@/Admin/RecentUsersSection";
-import FunnelSection from "@/Admin/FunnelSection";
-import AttentionSection from "@/Admin/AttentionSection";
 import EmailFeedbackSection from "@/Admin/EmailFeedbackSection";
-import { UserDetailPanel } from "@/Admin/UserDetailPanel";
+import { UserDetailPage } from "@/Admin/UserDetailPage";
 import { useSelectedUser } from "@/Admin/useAdminUrl";
-import { SectionTitle } from "@/Admin/ledger/SectionTitle";
-import { LedgerSkeleton } from "@/Admin/ledger/LedgerSkeleton";
 import { LedgerError } from "@/Admin/ledger/LedgerError";
 
-const SKELETON_SECTIONS = [
-  { id: "revenue", title: "Ingresos" },
-  { id: "activity", title: "Actividad" },
-  { id: "funnel", title: "Embudo de usuarias" },
-  { id: "attention", title: "Requieren atención" },
-  { id: "recent-users", title: "Usuarias recientes" },
-];
-
-// Figma loading frames (314:754 / 314:1472): section titles stay, rows become flat lines.
 function DashboardSkeleton() {
   return (
-    <div className="flex flex-col gap-12" data-testid="dashboard-loading">
-      {SKELETON_SECTIONS.map(({ id, title }) => (
-        <div key={id} className="flex flex-col gap-2">
-          <SectionTitle id={`skeleton-${id}`} title={title} />
-          <LedgerSkeleton rows={3} />
-        </div>
-      ))}
+    <div className="flex flex-col gap-8" data-testid="dashboard-loading">
+      <SummaryBlocksLayout
+        render={(key) => <SummaryBlockLoading blockKey={key} />}
+      />
     </div>
   );
 }
@@ -54,6 +50,27 @@ function useRangeAnnouncement(rangeDays: number | undefined) {
   return announcement;
 }
 
+function renderBlock(
+  key: SummaryBlockKey,
+  stats: DashboardStatsDto,
+  hrefFor: (userId: string) => string,
+) {
+  switch (key) {
+    case "health":
+      return <SummaryHealthBlock stats={stats} />;
+    case "weekly":
+      return <SummaryWeeklyActiveCard stats={stats} />;
+    case "attention":
+      return <SummaryAttentionCard hrefFor={hrefFor} />;
+    case "funnel":
+      return <SummaryFunnelCard stats={stats} />;
+    case "sources":
+      return <SummarySourcesCard />;
+    case "revenue":
+      return <SummaryRevenueBlock stats={stats} />;
+  }
+}
+
 function DashboardPage() {
   const {
     stats,
@@ -66,67 +83,75 @@ function DashboardPage() {
   } = useDashboardStats();
   const announcement = useRangeAnnouncement(stats?.range.days);
   const hasError = !isInitialLoading && !!error;
-  const { userId, hrefFor, close } = useSelectedUser();
+  const { userId, hrefFor } = useSelectedUser();
 
   return (
     <AdminLayout navTone={hasError ? "neutral" : "default"}>
       <div
-        className="flex min-h-full flex-col gap-12 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-16"
+        className="flex min-h-full flex-col gap-8 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-10"
         data-testid="dashboard-page"
       >
-        <header className="flex flex-col items-start gap-4 md:flex-row md:items-center md:justify-between">
-          <h1 className="type-h4-strong text-text-primary">Dashboard</h1>
-          <RangeSelector
-            value={days}
-            onChange={setDays}
-            disabled={isInitialLoading}
-            loading={isRefetching}
+        {/* The Resumen stays mounted (hidden) while a ficha is open, so going back is instant. */}
+        <div hidden={!!userId} className="flex flex-col gap-8">
+          <AdminPageHeader
+            title="Resumen"
+            subtitle="¿Cómo va Lila? Crecimiento, activación, retención e ingresos"
+            actions={
+              <RangeSelector
+                value={days}
+                onChange={setDays}
+                disabled={isInitialLoading}
+                loading={isRefetching}
+              />
+            }
           />
-        </header>
 
-        <div
-          aria-live="polite"
-          className="sr-only"
-          data-testid="dashboard-live-region"
-        >
-          {announcement}
-        </div>
+          <div
+            aria-live="polite"
+            className="sr-only"
+            data-testid="dashboard-live-region"
+          >
+            {announcement}
+          </div>
 
-        {isInitialLoading && <DashboardSkeleton />}
+          {isInitialLoading && <DashboardSkeleton />}
 
-        {hasError && (
-          <LedgerError
-            message="No pudimos cargar el dashboard."
-            detail={error ?? undefined}
-            onRetry={refetch}
-            testId="dashboard-error"
-          />
-        )}
+          {hasError && (
+            <LedgerError
+              message="No pudimos cargar el dashboard."
+              detail={error ?? undefined}
+              onRetry={refetch}
+              testId="dashboard-error"
+            />
+          )}
+          {hasError && (
+            <div className="flex flex-col gap-8" data-testid="dashboard-block-errors">
+              <SummaryBlocksLayout
+                render={(key) => (
+                  <SummaryBlockError blockKey={key} onRetry={refetch} />
+                )}
+              />
+            </div>
+          )}
 
-        {/* Content stays at full opacity during a range refetch — the RangeSelector caption
-            ("Actualizando…") is the only refetch signal (Ledger spec). Revenue/tier are global
-            counts the BE doesn't scope by `days`, so they render whenever stats loaded, even
-            if the range itself had no activity. */}
-        {!isInitialLoading && !error && stats && (
-          <div className="flex flex-col gap-12" data-testid="dashboard-content">
-            <RevenueSection subscriptions={stats.subscriptions} />
-            <div className="flex min-w-0 flex-col gap-12 pt-4 xl:flex-row xl:gap-20">
-              <div className="min-w-0 flex-1 xl:max-w-180">
-                <ActivitySection stats={stats} />
-              </div>
-              <div className="min-w-0 md:max-w-79 xl:w-79 xl:shrink-0">
+          {/* Content stays at full opacity during a range refetch — the RangeSelector caption
+              ("Actualizando…") is the only refetch signal (Ledger spec). Revenue/tier are global
+              counts the BE doesn't scope by `days`, so they render whenever stats loaded, even
+              if the range itself had no activity. */}
+          {!isInitialLoading && !error && stats && (
+            <div className="flex flex-col gap-8" data-testid="dashboard-content">
+              <SummaryBlocksLayout
+                render={(key) => renderBlock(key, stats, hrefFor)}
+              />
+              <div className="min-w-0 md:max-w-79">
                 <TierSection profileTiers={stats.profileTiers} />
               </div>
+              <RecentUsersSection hrefFor={hrefFor} selectedUserId={userId} />
             </div>
-            <div className="grid min-w-0 gap-12 xl:grid-cols-2 xl:gap-16">
-              <FunnelSection stats={stats} />
-              <AttentionSection hrefFor={hrefFor} />
-            </div>
-            <RecentUsersSection hrefFor={hrefFor} selectedUserId={userId} />
-          </div>
-        )}
-        <EmailFeedbackSection />
-        {userId && <UserDetailPanel userId={userId} onClose={close} />}
+          )}
+          <EmailFeedbackSection />
+        </div>
+        {userId && <UserDetailPage userId={userId} />}
       </div>
     </AdminLayout>
   );

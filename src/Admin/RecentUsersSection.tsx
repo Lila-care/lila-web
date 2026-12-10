@@ -37,7 +37,7 @@ function RecentUsersSection({ hrefFor, selectedUserId }: RecentUsersSectionProps
         }
       />
 
-      {loading && <LedgerSkeleton rows={4} testId="recent-users-loading" />}
+      {loading && <LedgerSkeleton rows={4} testId="recent-users-loading" label="Cargando usuarias recientes…" />}
 
       {!loading && error && (
         <LedgerError

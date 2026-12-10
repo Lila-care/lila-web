@@ -54,8 +54,8 @@ test.describe("Admin Contenido — listado", () => {
       rows.nth(1).getByTestId("article-published-version"),
     ).toHaveText("Publicada v2");
     // Admin keeps every section in the nav, plus the new one.
-    await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Contenido" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Resumen" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Artículos de Aprende" })).toBeVisible();
     await expect(page.getByTestId("content-new-article")).toBeVisible();
     await expect(page.getByTestId("content-generate-draft")).toBeVisible();
   });
@@ -164,7 +164,7 @@ test.describe("Admin Contenido — crear", () => {
     await page.getByTestId("generate-draft-submit").click();
 
     await expect(page.getByTestId("content-mutation-error")).toContainText(
-      "No se pudo generar el borrador, intenta de nuevo",
+      "No se pudo generar el borrador, intentá de nuevo",
     );
   });
 
@@ -254,8 +254,8 @@ test.describe("Admin Contenido — acceso de la revisora médica", () => {
     expect(requestedStatuses.length).toBeGreaterThan(0);
     expect(new Set(requestedStatuses)).toEqual(new Set(["IN_REVIEW"]));
     // Only the content section in the nav, and no create actions.
-    await expect(page.getByRole("link", { name: "Contenido" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Dashboard" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Artículos de Aprende" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Resumen" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Users" })).toHaveCount(0);
     await expect(page.getByTestId("content-new-article")).toHaveCount(0);
     await expect(page.getByTestId("content-generate-draft")).toHaveCount(0);

@@ -62,7 +62,7 @@ export function validateReviewNotes(
   notes: string,
 ): string | null {
   if (decision === "request_changes" && notes.trim().length === 0) {
-    return "Escribe qué hay que cambiar para pedir cambios.";
+    return "Escribí qué hay que cambiar para pedir cambios.";
   }
   return null;
 }

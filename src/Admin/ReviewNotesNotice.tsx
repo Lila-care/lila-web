@@ -4,7 +4,7 @@ import { MessageSquareWarning } from "lucide-react";
 export function ReviewNotesNotice({ notes }: { notes: string }) {
   return (
     <div
-      className="flex gap-3 rounded-[10px] border border-amber-300 bg-amber-50 p-3 text-amber-900"
+      className="flex gap-3 rounded-[10px] border border-status-warning-dot bg-status-warning-bg p-3 text-text-primary"
       data-testid="review-notes-notice"
       role="note"
     >

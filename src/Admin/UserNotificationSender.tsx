@@ -20,7 +20,7 @@ interface UserNotificationSenderProps {
   email: string | undefined;
 }
 
-// "Enviar notificación" section of the user detail panel: same simulate → confirm → send flow
+// "Enviar notificación" section of the user ficha: same simulate → confirm → send flow
 // as the Notificaciones screen, aimed at a single user. The owner renders it with
 // `key={userId}` so switching user starts from a blank form and no stale simulation.
 export function UserNotificationSender({
@@ -52,7 +52,7 @@ export function UserNotificationSender({
   return (
     <section
       aria-labelledby="user-panel-notify"
-      className="flex flex-col gap-4 border-t border-border-default pt-6"
+      className="flex flex-col gap-4"
       data-testid="user-notify"
     >
       <h3
