@@ -9,7 +9,7 @@ export interface CohortShare {
   total: number;
 }
 
-function share(part: number, total: number): CohortShare | null {
+export function share(part: number, total: number): CohortShare | null {
   return total > 0 ? { ratio: part / total, part, total } : null;
 }
 

@@ -48,7 +48,7 @@ export function toRatio(part: number, total: number): number {
 
 // "12 sep" — built from parts because es-CO's ICU output for `month: "short"` ("12 de sept")
 // varies across ICU versions and doesn't match the Figma copy.
-function formatDayMonth(dateStr: string): string {
+export function formatDayMonth(dateStr: string): string {
   const parts = new Intl.DateTimeFormat("es-CO", {
     day: "numeric",
     month: "short",
