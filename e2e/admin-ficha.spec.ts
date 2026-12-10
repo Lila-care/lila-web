@@ -240,7 +240,7 @@ test.describe("Ficha — AC-1 alerta con el motivo y su acción", () => {
 
       const alert = page.getByTestId("user-alert");
       await expect(alert).toHaveAttribute("data-alert-kind", reason.kind);
-      await expect(alert.getByRole("heading", { name: "Por qué está en “Requieren atención”" })).toBeVisible();
+      await expect(alert.getByRole("heading", { name: reason.kind === "at_risk" ? "Situación de la usuaria" : "Por qué está en “Requieren atención”" })).toBeVisible();
       for (const text of reason.body) await expect(alert).toContainText(text);
       // La acción sugerida no tiene endpoint: se ve, pero deshabilitada y con el motivo.
       const action = alert.getByRole("button", { name: reason.action });
@@ -443,6 +443,49 @@ test.describe("Ficha — apertura, volver y filtros", () => {
     await page.getByTestId("user-detail-back").click();
     await expect(page).toHaveURL(/\/admin\/dashboard$/);
     await expect(page.getByTestId("attention-row")).toBeVisible();
+  });
+
+  test("Tab desde la ficha nunca cae en la lista oculta", async ({ page }) => {
+    await seedAuthToken(page);
+    await mockApi(page, { details: { u1: buildDetail() } });
+    await page.goto(`${BASE_URL}/admin/users`);
+    await page.getByTestId("user-row").getByRole("link").click();
+    await expect(page.getByTestId("user-alert").or(page.getByTestId("user-no-alerts"))).toBeVisible();
+    for (let i = 0; i < 25; i++) {
+      await page.keyboard.press("Tab");
+      const insideHidden = await page.evaluate(() => document.activeElement?.closest("[hidden]") !== null && document.activeElement !== document.body);
+      expect(insideHidden).toBe(false);
+    }
+  });
+
+  test("la carga de la ficha se anuncia como estado", async ({ page }) => {
+    await seedAuthToken(page);
+    await mockApi(page, { details: { u1: buildDetail() } });
+    await page.route(isUserDetail, async (route) => {
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return fulfillJson(route, buildDetail());
+    });
+    await page.goto(`${BASE_URL}/admin/users?user=u1`);
+    await expect(page.getByRole("status", { name: "Cargando la ficha" })).toBeVisible();
+    await expect(page.getByTestId("user-panel-loading")).toHaveCount(0);
+  });
+
+  test("el reintento tras un error no deja datos viejos ni bloques a medias", async ({ page }) => {
+    await seedAuthToken(page);
+    await mockApi(page, { details: { u1: buildDetail() } });
+    let fail = true;
+    await page.route(isUserDetail, (route) => (fail ? fulfillJson(route, { message: "x" }, 500) : fulfillJson(route, buildDetail())));
+    await page.goto(`${BASE_URL}/admin/users?user=u1`);
+    await expect(page.getByTestId("user-panel-error")).toBeVisible();
+    fail = false;
+    await page.getByTestId("user-panel-error").getByRole("button", { name: "Reintentar" }).click();
+    await expect(page.getByTestId("user-notify")).toBeVisible();
+    await expect(page.getByTestId("user-panel-error")).toHaveCount(0);
+  });
+
+  test("En riesgo usa un título neutro, no «Requieren atención»", async ({ page }) => {
+    await openFicha(page, buildDetail({ subscriptionStatus: "none", stage: "onboarding_completed", lastActivityAt: daysAgo(9), summary: { conversations: 3, cycleReports: 0, plan: null, subscriptionStatus: "none", lastPayment: NO_PAYMENT } }));
+    await expect(page.getByTestId("user-alert").getByRole("heading", { name: "Situación de la usuaria" })).toBeVisible();
   });
 
   test("Escape dentro de un campo o de un diálogo no saca de la ficha", async ({ page }) => {

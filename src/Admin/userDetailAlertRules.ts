@@ -32,6 +32,9 @@ export type DetailAlertTone = "danger" | "warning" | "info" | "muted";
 export interface DetailAlert {
   kind: DetailAlertKind;
   tone: DetailAlertTone;
+  // Not every reason is confirmed to be in "Requieren atención" (En riesgo is not): it gets a
+  // neutral title.
+  title: string;
   body: string;
   // True when `body` already carries the email-typo hint (the ficha tags it for assistive tech
   // and tests).
@@ -50,6 +53,9 @@ const PREMIUM_INACTIVE_AFTER_DAYS = 30;
 const RECENT_ACTIVITY_DAYS = 7;
 // "En riesgo" in the lists: 7 to 30 days without activity.
 const AT_RISK_FROM_DAYS = 7;
+
+export const ATTENTION_TITLE = "Por qué está en “Requieren atención”";
+export const SITUATION_TITLE = "Situación de la usuaria";
 
 const TONES: Record<DetailAlertKind, DetailAlertTone> = {
   past_due: "danger",
@@ -160,8 +166,7 @@ function checkoutBody(user: DashboardUserDetailDto): string {
   return `Abrió el pago pero no lo completó (${count}).`;
 }
 
-function atRiskBody(user: DashboardUserDetailDto, now: number): string {
-  const days = user.lastActivityAt ? daysSince(user.lastActivityAt, now) : 0;
+function atRiskBody(days: number): string {
   return `Completó el onboarding pero lleva ${days} días sin actividad registrada.`;
 }
 
@@ -177,7 +182,12 @@ function buildAlert(
   user: DashboardUserDetailDto,
   now: number,
 ): DetailAlert {
-  const base = { kind, tone: TONES[kind], mentionsTypo: false };
+  const base = {
+    kind,
+    tone: TONES[kind],
+    mentionsTypo: false,
+    title: kind === "at_risk" ? SITUATION_TITLE : ATTENTION_TITLE,
+  };
   switch (kind) {
     case "past_due":
       return { ...base, body: pastDueBody(user, now), actionLabel: "Enviar recordatorio de pago" };
@@ -197,7 +207,7 @@ function buildAlert(
     case "checkout_abandoned":
       return { ...base, body: checkoutBody(user), actionLabel: "Enviar recordatorio para completar el pago" };
     case "at_risk":
-      return { ...base, body: atRiskBody(user, now), actionLabel: "Enviar mensaje de bienvenida" };
+      return { ...base, body: atRiskBody(daysSince(user.lastActivityAt ?? user.createdAt, now)), actionLabel: "Enviar mensaje de bienvenida" };
     case "inactive_24h":
       return {
         ...base,

@@ -303,6 +303,7 @@ test.describe("Dashboard v3 — embudo y atención", () => {
     const panel = page.getByTestId("user-panel");
     await expect(panel).toBeVisible();
     await expect(panel).toContainText("Todavía no completó el onboarding");
+    await expect(panel).toContainText("7 de 18");
     await expect(panel).toContainText("Ingresó con contraseña");
     await expect(page.getByTestId("user-panel-meta")).toContainText("Sin tiers aún");
     await expect(page.getByTestId("user-panel-meta")).not.toContainText("Registrada el");
@@ -364,6 +365,7 @@ test.describe("Dashboard v3 — embudo y atención", () => {
     // Hito posterior al onboarding: pendiente, pero NO se marca como detenida en el onboarding.
     await expect(page.getByTestId("activation-step-first_cycle_report")).toHaveAttribute("data-state", "pending");
     await expect(page.getByTestId("activation-step-onboarding")).toHaveAttribute("data-state", "done");
+    await expect(page.getByTestId("user-panel")).not.toContainText("Se detuvo acá");
     await expect(page.getByTestId("user-panel-onboarding-note")).toHaveCount(0);
     // La lista del Resumen sigue montada (oculta) y la fila abierta queda marcada.
     await expect(page.getByTestId("recent-user-row")).toHaveAttribute("data-selected", "true");
@@ -623,6 +625,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     await expect(panel).toBeVisible();
     const box = await panel.boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(340);
+    expect(box?.width).toBeLessThanOrEqual(375);
     await expect(page.getByTestId("user-panel-timeline")).toBeVisible();
     await expectNoHorizontalOverflow(page, 375);
   });
@@ -653,6 +656,7 @@ test.describe("Usuarias v3 — lista, filtros y panel", () => {
     await page.getByTestId("user-row").getByRole("link").click();
     const box = await page.getByTestId("user-panel").boundingBox();
     expect(box?.width).toBeGreaterThanOrEqual(600);
+    expect(box?.width).toBeLessThanOrEqual(768);
     await expectNoHorizontalOverflow(page, 768);
   });
 

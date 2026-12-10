@@ -246,6 +246,24 @@ test.describe("Admin user detail — send notification", () => {
     await expect(page.getByTestId("user-notify-send")).toBeDisabled();
   });
 
+  test("going straight from ?user=a to ?user=b (no list in between) resets the form", async ({
+    page,
+  }) => {
+    await mockApi(page, (_b, route) => fulfillJson(route, buildResult()));
+    await openUser(page);
+    await fillMessage(page);
+    await page.getByTestId("user-notify-simulate").click();
+    await expect(page.getByTestId("user-notify-send")).toBeEnabled();
+
+    // wouter listens to history.pushState: this is the same navigation as editing the URL.
+    await page.evaluate(() => history.pushState(null, "", "/admin/users?user=sub-bea"));
+    await expect(page).toHaveURL(/user=sub-bea/);
+    await expect(page.getByTestId("user-notify-body")).toHaveValue("");
+    await expect(page.getByTestId("user-notify-title")).toHaveValue("");
+    await expect(page.getByTestId("user-notify-reach")).toBeHidden();
+    await expect(page.getByTestId("user-notify-send")).toBeDisabled();
+  });
+
   for (const [status, expected] of [
     [403, "No tenés permiso"],
     [400, "Revisá los datos"],

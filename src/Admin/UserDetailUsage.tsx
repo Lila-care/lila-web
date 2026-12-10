@@ -45,8 +45,8 @@ function reachedAt(user: DashboardUserDetailDto, key: TimelineMilestoneKey): str
   return user.timeline.find((milestone) => milestone.key === key)?.reachedAt ?? null;
 }
 
-function firstLine(iso: string | null, count: number, never: string): string {
-  return count > 0 && iso ? `Primero: ${formatShortDate(iso)}` : never;
+function firstLine(label: "Primero" | "Primera", iso: string | null, count: number, never: string): string {
+  return count > 0 && iso ? `${label}: ${formatShortDate(iso)}` : never;
 }
 
 // A dash keeps the line to one row; the full words stay for assistive tech and the tooltip.
@@ -141,7 +141,7 @@ export function UserDetailUsage({ user, alertKind }: UserDetailUsageProps) {
           label="Registros de ciclo"
           definition="Cantidad total de registros de ciclo de la usuaria desde que se registró."
           value={formatCount(summary.cycleReports)}
-          lines={[unavailableAverage(), firstLine(reachedAt(user, "first_cycle_report"), summary.cycleReports, "Nunca ha registrado")]}
+          lines={[unavailableAverage(), firstLine("Primero", reachedAt(user, "first_cycle_report"), summary.cycleReports, "Nunca ha registrado")]}
         />
         <UsageStat
           id="usage-diary"
@@ -157,7 +157,7 @@ export function UserDetailUsage({ user, alertKind }: UserDetailUsageProps) {
           label="Conversaciones"
           definition="Cantidad total de conversaciones con Lila (no de mensajes). No incluye el contenido de los mensajes."
           value={formatCount(summary.conversations)}
-          lines={[firstLine(reachedAt(user, "first_conversation"), summary.conversations, "Nunca ha conversado").replace("Primero", "Primera")]}
+          lines={[firstLine("Primera", reachedAt(user, "first_conversation"), summary.conversations, "Nunca ha conversado")]}
         />
         <UsageStat {...extra} />
       </div>

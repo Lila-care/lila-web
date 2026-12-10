@@ -52,8 +52,8 @@ function describeSubtitle(user: DashboardUserDetailDto): string {
 
 function DetailSkeleton() {
   return (
-    <div className="flex flex-col gap-4" aria-hidden="true" data-testid="user-panel-loading">
-      <Skeleton className="h-20 w-full rounded-2xl bg-surface-brand-light" />
+    <div className="flex flex-col gap-4" role="status" aria-label="Cargando la ficha" data-testid="user-panel-loading">
+      <Skeleton aria-hidden="true" className="h-20 w-full rounded-2xl bg-surface-brand-light" />
       <Skeleton className="h-48 w-full rounded-2xl bg-surface-brand-light" />
       <Skeleton className="h-32 w-full rounded-2xl bg-surface-brand-light" />
     </div>

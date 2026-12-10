@@ -34,8 +34,6 @@ const TONE_CLASSES: Record<
   },
 };
 
-const ALERT_TITLE = "Por qué está en “Requieren atención”";
-
 function Body({ alert }: { alert: DetailAlert }) {
   if (!alert.mentionsTypo) return <>{alert.body}</>;
   // The hint is tagged on its own so the typo is findable by tests and assistive tech.
@@ -72,7 +70,7 @@ export function UserDetailAlert({ alert }: { alert: DetailAlert }) {
             id="user-alert-title"
             className={`type-label-sm-strong ${tone.title}`}
           >
-            {ALERT_TITLE}
+            {alert.title}
           </h2>
           <p
             className="type-body-md break-words text-text-secondary"
