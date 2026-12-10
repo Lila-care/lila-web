@@ -1,55 +1,35 @@
-import { useState } from "react";
 import AdminLayout from "@/Admin/AdminLayout";
-import { UsersListSection } from "@/Admin/UsersListSection";
-import { TemplateSection } from "@/Admin/TemplateSection";
-import { UserDetailPanel } from "@/Admin/UserDetailPanel";
-import { useSelectedUser } from "@/Admin/useAdminUrl";
-import { LedgerTabs, type LedgerTab } from "@/Admin/ledger/LedgerTabs";
-import { Breadcrumb } from "@/Admin/ledger/Breadcrumb";
-import { tabId, tabPanelId } from "@/Admin/ledger/tabIds";
+import { UserDetailPage } from "@/Admin/UserDetailPage";
+import { UsersIndexView } from "@/Admin/UsersIndexView";
+import { UsersSegmentView } from "@/Admin/UsersSegmentView";
+import { useSelectedUser, useUsersFilters } from "@/Admin/useAdminUrl";
+import { useUsersStateCounts } from "@/Admin/useUsersStateCounts";
+import { stateFromFilters } from "@/Admin/usersStates";
 
-type UsersTabKey = "users" | "template";
-
-const TABS: LedgerTab<UsersTabKey>[] = [
-  { id: "users", label: "Usuarias" },
-  { id: "template", label: "Template" },
-];
-
+// /admin/users (Figma 02 + 03*): the overview, or one state's view when the URL carries a
+// state filter (?activity= or ?stage=unconfirmed|onboarding_in_progress).
 function UsersPage() {
-  const [activeTab, setActiveTab] = useState<UsersTabKey>("users");
-  const { userId, close } = useSelectedUser();
+  const { filters } = useUsersFilters();
+  const { userId } = useSelectedUser();
+  const { totals } = useUsersStateCounts();
+  const state = stateFromFilters(filters);
 
   return (
     <AdminLayout>
       <div
-        className="flex min-h-full flex-col gap-6 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-16"
+        className="flex min-h-full min-w-0 flex-col gap-7 px-4 pt-6 pb-10 md:px-8 md:pt-8 lg:pt-10 lg:pr-10 lg:pb-16 lg:pl-10"
         data-testid="users-page"
       >
-        <div className="flex flex-col gap-1">
-          <Breadcrumb
-            items={[
-              { label: "Dashboard", href: "/admin/dashboard" },
-              { label: "Usuarias" },
-            ]}
-          />
-          <h1 className="type-h4-strong text-text-primary">Usuarias</h1>
+        {/* The list stays mounted (hidden) while a ficha is open: going back keeps its data,
+            filters, scroll and the focused row. */}
+        <div hidden={!!userId} className="flex min-w-0 flex-col gap-7">
+          {state ? (
+            <UsersSegmentView state={state} totals={totals} />
+          ) : (
+            <UsersIndexView totals={totals} />
+          )}
         </div>
-        <LedgerTabs
-          tabs={TABS}
-          activeId={activeTab}
-          onChange={setActiveTab}
-          label="Secciones de usuarias"
-        />
-        <div
-          role="tabpanel"
-          id={tabPanelId(activeTab)}
-          aria-labelledby={tabId(activeTab)}
-          className="min-w-0"
-        >
-          {activeTab === "users" && <UsersListSection />}
-          {activeTab === "template" && <TemplateSection />}
-        </div>
-        {userId && <UserDetailPanel userId={userId} onClose={close} />}
+        {userId && <UserDetailPage userId={userId} />}
       </div>
     </AdminLayout>
   );

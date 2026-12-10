@@ -98,7 +98,7 @@ export function ArticleEditorForm({
             {slugLocked && (
               <p
                 id="article-slug-locked"
-                className="mt-1 flex items-start gap-1 text-xs text-gray-500"
+                className="mt-1 flex items-start gap-1 text-xs text-text-muted"
                 data-testid="article-slug-locked"
               >
                 <Lock className="mt-0.5 size-3 shrink-0" aria-hidden="true" />
@@ -109,16 +109,16 @@ export function ArticleEditorForm({
           </div>
         </div>
         <p
-          className="text-sm text-gray-500"
+          className="text-sm text-text-muted"
           data-testid="article-reading-minutes"
         >
           Lectura estimada: {article.readingMinutes} min
-          <span className="text-gray-400"> (se recalcula al guardar)</span>
+          <span className="text-text-muted"> (se recalcula al guardar)</span>
         </p>
       </section>
 
       <section className={CARD}>
-        <h2 className="mb-3 font-semibold text-gray-900">Contenido</h2>
+        <h2 className="mb-3 font-semibold text-text-primary">Contenido</h2>
         <ContentBlocksEditor
           blocks={draft.body}
           onChange={(body) => onChange({ body })}
@@ -127,7 +127,7 @@ export function ArticleEditorForm({
       </section>
 
       <section className={CARD}>
-        <h2 className="mb-3 font-semibold text-gray-900">Fuentes</h2>
+        <h2 className="mb-3 font-semibold text-text-primary">Fuentes</h2>
         <ArticleSourcesEditor
           sources={draft.sources}
           onChange={(sources) => onChange({ sources })}

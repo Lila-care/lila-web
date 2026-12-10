@@ -5,9 +5,11 @@ interface LedgerBarProps {
   ratio: number;
   // Overrides the default 64px track (the funnel uses the 100px Figma track).
   className?: string;
+  // Overrides the default fill color (the navigable funnel row paints it brand-primary).
+  fillClassName?: string;
 }
 
-export function LedgerBar({ ratio, className }: LedgerBarProps) {
+export function LedgerBar({ ratio, className, fillClassName }: LedgerBarProps) {
   const widthPercent = Math.min(Math.max(ratio, 0), 1) * 100;
   return (
     <div
@@ -19,7 +21,7 @@ export function LedgerBar({ ratio, className }: LedgerBarProps) {
       data-testid="ledger-bar"
     >
       <div
-        className="h-full rounded-xs bg-text-secondary"
+        className={cn("h-full rounded-xs bg-text-secondary", fillClassName)}
         style={{ width: `${widthPercent}%` }}
       />
     </div>

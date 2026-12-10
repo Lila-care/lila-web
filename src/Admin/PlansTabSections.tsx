@@ -49,7 +49,12 @@ function TabSection({
       <div className="hidden md:block">
         <SectionTitle id={`${tab}-section-title`} title={title} />
       </div>
-      {loading && <LedgerSkeleton rows={4} testId={`${tab}-loading`} />}
+      {loading && (
+        <div role="status">
+          <span className="sr-only">Cargando {title.toLowerCase()}…</span>
+          <LedgerSkeleton rows={4} testId={`${tab}-loading`} />
+        </div>
+      )}
       {!loading && error && (
         <LedgerError
           message={errorMessage}

@@ -22,7 +22,7 @@ interface ArticlePreviewProps {
   testId?: string;
 }
 
-const HIGHLIGHT = "rounded-lg bg-amber-50 ring-1 ring-amber-200 -mx-2 px-2";
+const HIGHLIGHT = "rounded-lg bg-status-warning-bg ring-1 ring-status-warning-dot -mx-2 px-2";
 
 // The article as the user reads it in "Aprende" (header + blocks + sources).
 export function ArticlePreview({
@@ -66,7 +66,7 @@ export function ArticlePreview({
           highlightedIndexes={highlightedBlockIndexes}
         />
       ) : (
-        <p className="text-sm text-gray-500">
+        <p className="text-sm text-text-muted">
           Este artículo no tiene contenido.
         </p>
       )}
@@ -80,7 +80,7 @@ function SourcesList({ sources }: { sources: ArticleSource[] }) {
     <footer className="mt-8 border-t border-[#3D2B50]/10 pt-4">
       <h3 className="mb-2 text-sm font-semibold text-[#3D2B50]">Fuentes</h3>
       {sources.length === 0 ? (
-        <p className="text-sm text-gray-500">Sin fuentes.</p>
+        <p className="text-sm text-text-muted">Sin fuentes.</p>
       ) : (
         <ul className="space-y-2" data-testid="preview-sources">
           {sources.map((source, index) => (
@@ -98,7 +98,7 @@ function SourcesList({ sources }: { sources: ArticleSource[] }) {
                   aria-hidden="true"
                 />
               </a>
-              <span className="block text-xs text-gray-500">
+              <span className="block text-xs text-text-muted">
                 {source.publisher}
               </span>
             </li>

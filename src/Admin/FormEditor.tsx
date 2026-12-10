@@ -112,7 +112,7 @@ export function FormEditor({
       data-testid="form-editor"
     >
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label className="block text-sm font-medium text-text-primary mb-1">
           Nombre
         </label>
         <input
@@ -120,39 +120,39 @@ export function FormEditor({
           value={name}
           onChange={(e) => setName(e.target.value)}
           required
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           data-testid="form-name"
         />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label className="block text-sm font-medium text-text-primary mb-1">
           Descripción
         </label>
         <textarea
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           rows={3}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-y"
+          className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary resize-y"
           data-testid="form-description"
         />
       </div>
 
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
+        <label className="block text-sm font-medium text-text-primary mb-1">
           Objetivo
         </label>
         <input
           type="text"
           value={objective}
           onChange={(e) => setObjective(e.target.value)}
-          className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
+          className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
           data-testid="form-objective"
         />
       </div>
 
       {!isEditing && (
-        <label className="flex items-center gap-2 text-sm text-gray-700">
+        <label className="flex items-center gap-2 text-sm text-text-primary">
           <input
             type="checkbox"
             checked={isDefault}
@@ -164,7 +164,7 @@ export function FormEditor({
       )}
 
       <div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-3">Preguntas</h3>
+        <h3 className="text-sm font-semibold text-text-primary mb-3">Preguntas</h3>
         <FormQuestionBuilder questions={questions} onChange={setQuestions} />
       </div>
 
@@ -173,7 +173,7 @@ export function FormEditor({
           <button
             type="button"
             onClick={() => setShowAdvanced((v) => !v)}
-            className="text-sm font-medium text-gray-600 hover:underline"
+            className="text-sm font-medium text-text-secondary hover:underline"
             data-testid="audience-toggle"
           >
             {showAdvanced ? "Ocultar" : "Mostrar"} audiencia (avanzado)
@@ -182,7 +182,7 @@ export function FormEditor({
           {showAdvanced && (
             <div className="mt-3 space-y-3">
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-text-primary mb-1">
                   IDs de usuario (separados por coma)
                 </label>
                 <textarea
@@ -194,12 +194,12 @@ export function FormEditor({
                     }))
                   }
                   rows={2}
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary"
                   data-testid="audience-user-ids"
                 />
               </div>
               <div>
-                <label className="block text-xs font-medium text-gray-700 mb-1">
+                <label className="block text-xs font-medium text-text-primary mb-1">
                   Query (JSON crudo)
                 </label>
                 <textarea
@@ -212,13 +212,13 @@ export function FormEditor({
                   }
                   rows={4}
                   placeholder='{ "tier": "clinico" }'
-                  className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full border border-border-strong rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary"
                   data-testid="audience-query"
                 />
               </div>
               {audienceState.queryError && (
                 <p
-                  className="text-red-600 text-sm"
+                  className="text-destructive text-sm"
                   data-testid="audience-query-error"
                 >
                   {audienceState.queryError}
@@ -230,7 +230,7 @@ export function FormEditor({
       )}
 
       {saveError && (
-        <p className="text-red-600 text-sm" data-testid="form-save-error">
+        <p className="text-destructive text-sm" data-testid="form-save-error">
           {saveError}
         </p>
       )}
@@ -251,7 +251,7 @@ export function FormEditor({
         <button
           type="button"
           onClick={onCancel}
-          className="rounded-lg px-6 py-2.5 font-medium text-gray-600 hover:bg-gray-100 transition"
+          className="rounded-lg px-6 py-2.5 font-medium text-text-secondary hover:bg-surface-muted transition"
           data-testid="form-cancel-button"
         >
           Cancelar
